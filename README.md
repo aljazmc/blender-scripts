@@ -24,8 +24,8 @@ in all.
   other programs, and the `.blend` file to keep editing in Blender.
 - **One command per output.** `./project.sh <project> <format>` runs
   Blender in the background and fails when the script fails.
-- **Nothing else to install.** Blender brings its own Python; FFmpeg is
-  needed only for the GIF.
+- **Little to install.** Blender and FFmpeg, or only Docker. Blender from
+  blender.org brings its own Python and NumPy.
 - **One subject in three tools.** The butterfly is also an SVG drawing in
   [inkscape-scripts](https://github.com/aljazmc/inkscape-scripts) and a
   raster painting in [gimp-scripts](https://github.com/aljazmc/gimp-scripts),
@@ -41,12 +41,44 @@ cd blender-scripts
 
 The video is written to `build/cyberpunk-butterfly00.mp4`.
 
+### With Docker
+
+The image [aljazmc/blender-debian](https://hub.docker.com/r/aljazmc/blender-debian)
+holds Blender and FFmpeg. From the root of the repository:
+
+```sh
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
+    aljazmc/blender-debian ./project.sh cyberpunk-butterfly00 glb
+```
+
+The container renders without a GPU, so the 3D formats take seconds, a still
+about a minute and a video hours (see
+[Troubleshooting](#troubleshooting)). `aljazmc/blender-alpine` is not
+recommended: its Blender 5.1.2 can't write WebP and sometimes crashes on PLY.
+
+### In 3D
+
+The GLB of the flight, with its animation and camera, is
+`build/cyberpunk-butterfly00.glb` after the command above, and is attached to
+every [release](https://github.com/aljazmc/blender-scripts/releases). Open it
+in any glTF viewer, such as the
+[glTF Viewer](https://gltf-viewer.donmccurdy.com/) in the browser. The bloom
+shows only in Blender's own renders.
+
 ## Requirements
 
 | Requirement | Notes |
 | --- | --- |
-| Blender | any 5.0, 5.1 or 5.2 release, with NumPy for the `fbx`, `glb` and `gltf` outputs; `blender` on the `PATH`; the scenes use the EEVEE renderer |
-| FFmpeg | `ffmpeg` on the `PATH`, for the `gif` output only |
+| Blender | any 5.0, 5.1 or 5.2 release, as `blender` on the `PATH`; the scenes use the EEVEE renderer. CI tests 5.0.1 (Ubuntu 26.04) and 5.2.3 (Debian forky) |
+| NumPy | for `fbx`, `glb` and `gltf`; Blender from blender.org includes it, distribution packages may not |
+| FFmpeg | `ffmpeg` on the `PATH`; makes the `gif`, but `project.sh` checks for it on every run |
+
+On Ubuntu 26.04:
+
+<!-- readme: skip -->
+```sh
+sudo apt install blender ffmpeg python3-numpy libegl1 libgl1-mesa-dri
+```
 
 ## Usage
 
@@ -137,6 +169,35 @@ with FFmpeg to keep the file small.
 Themes such as `cyberpunk`, `steampunk`, `nature` and historical eras are
 work in progress and kept out of the repository by `.gitignore` until they
 are ready.
+
+## Troubleshooting
+
+**`Skipping build/cyberpunk-butterfly00.glb (already exists)`, and nothing is
+built.** Existing outputs are kept, with exit code 0, even after their scripts
+change. Clean the output first:
+
+```sh
+./project.sh cyberpunk-butterfly00 glb clean
+./project.sh cyberpunk-butterfly00 glb
+```
+
+**`Couldn't open libEGL.so.1`, then `Aborted` and `FAILED: exportpng`.** Every
+render fails, while exports to 3D formats may work. EEVEE needs OpenGL through
+EGL, also without a screen. On Debian and Ubuntu install `libegl1` and
+`libgl1-mesa-dri`, which renders in software when there is no GPU.
+
+**`ModuleNotFoundError: No module named 'numpy'`, then `FAILED: exportglb`.**
+Blender's glTF and FBX exporters need NumPy, which a distribution's Blender
+takes from the system Python. Install `python3-numpy`, or use Blender from
+[blender.org](https://www.blender.org/download/).
+
+**`enum "BLENDER_EEVEE" not found`, or another `TypeError` about an enum or a
+keyword.** Blender is too old, such as 4.3.2 in Debian 13. Check it with
+`blender --version` and install a 5.0, 5.1 or 5.2 release, or use Docker.
+
+**A video takes hours.** Without a GPU, a 1920×1080 frame takes about 40
+seconds on four CPU cores, and `cyberpunk-butterfly00` has 300. Render on a
+machine with a GPU, or check the scene with `png` first.
 
 ## Tests
 
