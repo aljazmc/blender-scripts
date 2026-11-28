@@ -1,0 +1,77 @@
+name: Tag
+run-name: Tag ${{ github.event.workflow_run.head_sha }}
+
+# Once CI passes on a push to the default branch, tag the commit with the
+# next version that its Conventional Commits ask for (see
+# .github/next_version.sh: v0.1.0 first, then feat: a minor and fix: a
+# patch version) and release it. A tag pushed with the GITHUB_TOKEN starts
+# no other workflow, so this one calls the release itself.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.next.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          show-progress: false
+      - name: Pick the next version
+        id: next
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if git tag --points-at "$SHA" | grep -q '^v[0-9]'; then
+            echo "$SHA already has a version tag"
+            exit 0
+          fi
+          tag=$(.github/next_version.sh "$SHA")
+          if [ -z "$tag" ]; then
+            echo "No feat:, fix:, perf: or breaking change since the last version"
+          elif git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "::error::$tag already exists on another commit"
+            exit 1
+          else
+            echo "Next version: $tag"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Push the tag
+        if: steps.next.outputs.tag
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          TAG: ${{ steps.next.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG" "$SHA"
+          git push origin "$TAG"
+
+  release:
+    needs: tag
+    if: needs.tag.outputs.tag
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}

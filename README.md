@@ -11,7 +11,7 @@
 
 Animated 3D scenes written as code. Python scripts build every object,
 material, light, camera and keyframe in Blender through its `bpy` API, and a
-shell script renders and exports them to images, videos and 3D formats, 37
+shell script renders and exports them to images, videos and 3D formats, 31
 in all.
 
 ![cyberpunk-butterfly00: a neon butterfly flying over a synthwave grid](gallery/cyberpunk-butterfly00.gif)
@@ -20,7 +20,7 @@ in all.
 
 - **Scenes from code.** A project builds its whole scene, from meshes and
   shaders to the camera's flight path, in Blender's empty startup file.
-- **37 outputs.** Still images, videos, an animated GIF, 3D formats for
+- **31 outputs.** Still images, videos, an animated GIF, 3D formats for
   other programs, and the `.blend` file to keep editing in Blender.
 - **One command per output.** `./project.sh <project> <format>` runs
   Blender in the background and fails when the script fails.
@@ -45,11 +45,12 @@ The video is written to `build/cyberpunk-butterfly00.mp4`.
 
 | Requirement | Notes |
 | --- | --- |
-| Blender | `blender` on the `PATH`; the scenes use the EEVEE renderer |
+| Blender | any 5.0, 5.1 or 5.2 release, with NumPy for the `fbx`, `glb` and `gltf` outputs; `blender` on the `PATH`; the scenes use the EEVEE renderer |
 | FFmpeg | `ffmpeg` on the `PATH`, for the `gif` output only |
 
 ## Usage
 
+<!-- readme: skip -->
 ```sh
 ./project.sh <project> <format>        # build one format
 ./project.sh <project> all             # build every format
@@ -68,9 +69,9 @@ prints the usage with every format and the first ten projects.
 
 | Kind | Formats |
 | --- | --- |
-| Still images | `png` `png100` `jpg` `webp` `avif` `bmp` `tif` `tga` `jp2` `exr` `hdr` `dpx` `cin` `rgb` |
+| Still images | `png` `png100` `jpg` `webp` `bmp` `tif` `tga` `jp2` `exr` `hdr` `dpx` `cin` `rgb` |
 | Videos | `mp4` `mkv` `webm` `mov` `avi` `ogv` `flv` `mpg` `vob` `dv` `gif` |
-| 3D scenes | `glb` `gltf` `fbx` `abc` `usd` `usda` `usdc` `usdz` `obj` `ply` `stl` |
+| 3D scenes | `glb` `gltf` `fbx` `obj` `ply` `stl` |
 | Blender | `blend` |
 
 - **Still images** render one 1920×1080 frame: `png` the middle frame of
@@ -79,8 +80,8 @@ prints the usage with every format and the first ten projects.
 - **Videos** render the whole animation at 1920×1080, except `dv`, which is
   PAL DV at 720×576 and 25 fps. `gif` renders it at 640×360 and assembles
   the frames with FFmpeg, using a palette made from the animation itself.
-- **3D scenes** export the scene for other 3D programs. `abc`, `fbx`, `glb`,
-  `gltf` and the USD formats keep the animation, and `glb` and `gltf` bake
+- **3D scenes** export the scene for other 3D programs. `fbx`, `glb` and
+  `gltf` keep the animation, and `glb` and `gltf` bake
   it and include the camera. `obj`, `ply` and `stl` hold only the geometry
   of the first frame. `gltf` writes `build/<project>.bin` next to it and
   `obj` writes `build/<project>.mtl`.
@@ -197,12 +198,50 @@ Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/*.sh
+shellcheck project.sh tests/sh/*.sh tests/draft/blender .github/*.sh
 ruff check .
 ```
 
-GitHub Actions runs both on every push and pull request, see
-[.github/workflows/lint.yml](.github/workflows/lint.yml).
+`bash tests/sh/exports.sh [project...]` builds every format with the real
+Blender in draft (10% resolution, two frames, see `tests/draft/blender`) in a
+temporary copy of the scripts, and checks each file by what is inside it:
+images and videos decode at the expected size, 3D files have their format's
+signature and contents. It takes minutes, so it is not one of the
+`test_*.sh` tests.
+
+GitHub Actions runs the linters and the tests on every push and pull
+request, see [.github/workflows/ci.yml](.github/workflows/ci.yml). The jobs
+that need Blender check that it is a 5.0, 5.1 or 5.2 release (see
+`.github/check_blender.sh`) and render without a GPU. They install the
+Blender of Ubuntu with
+[.github/actions/setup-blender](.github/actions/setup-blender/action.yml);
+`test-python` and `test-exports` also run in `aljazmc/blender-debian`, with
+the Blender of Debian forky. `test-exports` runs `exports.sh`, and `test-readme`
+runs the commands of this README with `tests/py/readme_commands.py`, also in
+draft: every `sh` block must succeed, except one after
+`<!-- readme: skip -->`, and the quick start clones the commit under test
+instead of GitHub. Dependabot proposes updates of the actions every month.
+
+## Releases
+
+When CI passes on a push to `main`, [tag.yml](.github/workflows/tag.yml) tags
+the commit with the next version its
+[Conventional Commits](https://www.conventionalcommits.org/) ask for (see
+`.github/next_version.sh`), and
+[release.yml](.github/workflows/release.yml) publishes a release with the
+GIF and a zip of the still and the 3D files built from that commit:
+
+| Commits since the last version | Next version |
+| --- | --- |
+| `feat:` | minor |
+| `fix:`, `perf:` | patch |
+| `feat!:`, `BREAKING CHANGE:` | major, or minor before `v1.0.0` |
+| only `chore:`, `docs:`, `ci:`, `refactor:`, `test:`... | no release |
+
+The first version is `v0.1.0`. [pages.yml](.github/workflows/pages.yml)
+publishes a page that shows the GLB of every project in 3D, once Pages is
+turned on in the settings of the repository (Settings > Pages > Source:
+GitHub Actions).
 
 ## License
 

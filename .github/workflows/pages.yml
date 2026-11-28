@@ -1,0 +1,50 @@
+name: Pages
+run-name: Pages by @${{ github.actor }}
+
+# Publish the 3D gallery: every project's GLB in a viewer next to its GIF.
+# It is skipped until Pages is turned on in the settings of the repository
+# (Settings > Pages > Source: GitHub Actions).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          show-progress: false
+      - uses: ./.github/actions/setup-blender
+      - name: Export every project to GLB
+        run: ./project.sh all glb
+      - name: Build the page
+        run: python3 .github/gallery_page.py site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -20,7 +20,7 @@ jobs:
       # and with aljazmc/actions-debian for self-hosted
       # testing with act
       - run: shellcheck --version
-      - run: shellcheck project.sh tests/sh/test_project.sh
+      - run: shellcheck project.sh tests/sh/*.sh tests/draft/blender .github/*.sh
 
   lint-ruff:
     runs-on: ubuntu-latest
@@ -42,5 +42,80 @@ jobs:
           fetch-depth: 1
           show-progress: false
       - run: |
-          for test in tests/sh/test_project.sh; do bash "$test"; done
+          status=0
+          for test in tests/sh/test_*.sh; do bash "$test" || status=1; done
+          exit "$status"
 
+  test-python:
+    # builds, animates and renders every scene in Blender
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: test-python (${{ matrix.blender }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the Blender of the runner, and of Debian forky
+          - blender: ubuntu
+          - blender: debian
+            image: aljazmc/blender-debian:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          show-progress: false
+      - uses: ./.github/actions/setup-blender
+        if: ${{ !matrix.image }}
+      - if: ${{ !matrix.image }}
+        run: python3 -m unittest discover tests/py
+      - if: matrix.image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm --user root -v "$PWD:/repo:ro" -w /repo "$IMAGE" \
+            bash -c '.github/check_blender.sh && python3 -m unittest discover tests/py'
+
+  test-exports:
+    # exports every format of every project in draft and checks the files
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    name: test-exports (${{ matrix.blender }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the Blender of the runner, and of Debian forky
+          - blender: ubuntu
+          - blender: debian
+            image: aljazmc/blender-debian:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          show-progress: false
+      - uses: ./.github/actions/setup-blender
+        if: ${{ !matrix.image }}
+      - if: ${{ !matrix.image }}
+        run: bash tests/sh/exports.sh
+      - if: matrix.image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm --user root -v "$PWD:/repo:ro" -w /repo "$IMAGE" \
+            bash -c '.github/check_blender.sh && bash tests/sh/exports.sh'
+
+  test-readme:
+    # runs the commands of README.md as a reader would (see
+    # tests/py/readme_commands.py), with Blender in draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the quick start clones this checkout, history and all
+          fetch-depth: 0
+          show-progress: false
+      - uses: ./.github/actions/setup-blender
+      # shellcheck comes with the runner; ruff in the version of lint-ruff
+      - run: pipx install ruff==0.17.6
+      - run: PATH="$PWD/tests/draft:$PATH" python3 tests/py/readme_commands.py

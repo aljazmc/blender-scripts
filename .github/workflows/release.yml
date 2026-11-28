@@ -1,0 +1,56 @@
+name: Release
+run-name: Release ${{ inputs.tag || github.ref_name }} by @${{ github.actor }}
+
+# Publish a release of a version tag with the GIF of the gallery, as
+# committed, and the still and the 3D files of every project, built from the
+# tagged commit. The videos are left out: the runner renders without a GPU.
+# tag.yml calls it for the tags it makes; a tag pushed by hand, e.g.
+# `git tag -a v1.0.0 -m "v1.0.0" && git push origin v1.0.0`, starts it too.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_call:
+    inputs:
+      tag:
+        description: the version tag to release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          fetch-depth: 1
+          show-progress: false
+      - uses: ./.github/actions/setup-blender
+      - name: Build the still and the 3D files
+        run: |
+          for format in png glb gltf fbx obj ply stl blend; do
+            ./project.sh all "$format"
+          done
+      - name: Package the gallery
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          mkdir -p "release/gallery-$TAG"
+          cp build/* blend/* gallery/*.gif "release/gallery-$TAG/"
+          (cd release && zip -qr "gallery-$TAG.zip" "gallery-$TAG")
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --generate-notes "release/gallery-$TAG.zip" \
+            gallery/*.gif build/*.png build/*.glb

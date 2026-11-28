@@ -1,9 +1,8 @@
 #!/bin/bash
 
 FORMATS=(
-    abc avi avif bmp cin dpx dv exr fbx flv gif glb gltf hdr jp2 jpg
-    mkv mov mp4 mpg obj ogv ply png png100 rgb stl tga tif usd usda usdc usdz
-    vob webm webp
+    avi bmp cin dpx dv exr fbx flv gif glb gltf hdr jp2 jpg
+    mkv mov mp4 mpg obj ogv ply png png100 rgb stl tga tif vob webm webp
 )
 
 status=0

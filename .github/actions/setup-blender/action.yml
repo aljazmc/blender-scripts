@@ -1,0 +1,19 @@
+name: Set up Blender
+description: >
+  Install the Blender of Ubuntu, NumPy, which its exporters need, the
+  libraries to render with EEVEE on a machine without a screen or GPU (Mesa
+  renders in software) and FFmpeg; fail when Blender is not of a supported
+  series (see .github/check_blender.sh).
+
+runs:
+  using: composite
+  steps:
+    - name: Install Blender and FFmpeg
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          blender ffmpeg libegl1 libgl1 libgl1-mesa-dri python3-numpy
+    - name: Check that Blender is of a supported series
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/../../check_blender.sh"'

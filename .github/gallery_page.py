@@ -1,0 +1,72 @@
+"""Write the 3D gallery of GitHub Pages into a folder: a page showing every
+build/<project>.glb in a <model-viewer>, next to gallery/<project>.gif when
+there is one. Run from the root of the repository, after
+./project.sh all glb:
+
+    python3 .github/gallery_page.py site
+"""
+import html
+import shutil
+import sys
+from pathlib import Path
+
+# pinned, with the hash of this very file, so the page can't change by itself
+VIEWER = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"
+INTEGRITY = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p"
+
+PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blender-scripts: 3D gallery</title>
+<script type="module" src="{viewer}" integrity="{integrity}" crossorigin="anonymous"></script>
+<style>
+  body {{ margin: 0 auto; max-width: 70rem; padding: 1rem; background: #14101f; color: #eee;
+         font-family: system-ui, sans-serif; }}
+  a {{ color: #6cf; }}
+  model-viewer {{ width: 100%; height: 30rem; background: #0a0714; }}
+  img {{ max-width: 100%; }}
+</style>
+</head>
+<body>
+<h1>blender-scripts</h1>
+<p>The GLB exports of the scenes of
+<a href="https://github.com/aljazmc/blender-scripts">blender-scripts</a>,
+built in CI. Drag to orbit, scroll to zoom. GLB keeps the geometry and the
+animation; shader effects such as bloom show only in Blender's own renders.</p>
+{projects}
+</body>
+</html>
+"""
+
+PROJECT = """<h2>{name}</h2>
+<model-viewer src="{name}.glb" alt="{name} in 3D" camera-controls autoplay></model-viewer>
+<p><a href="{name}.glb" download>{name}.glb</a></p>
+"""
+
+
+def main(target):
+    site = Path(target)
+    site.mkdir(parents=True, exist_ok=True)
+    models = sorted(Path("build").glob("*.glb"))
+    if not models:
+        sys.exit("no build/*.glb: run ./project.sh all glb first")
+    parts = []
+    for model in models:
+        name = html.escape(model.stem)
+        shutil.copy(model, site)
+        part = PROJECT.format(name=name)
+        gif = Path("gallery", model.stem + ".gif")
+        if gif.exists():
+            shutil.copy(gif, site)
+            part += f'<img src="{name}.gif" alt="{name}, rendered in Blender">\n'
+        parts.append(part)
+    (site / "index.html").write_text(PAGE.format(
+        viewer=VIEWER, integrity=INTEGRITY, projects="\n".join(parts)), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("usage: gallery_page.py <folder>")
+    main(sys.argv[1])

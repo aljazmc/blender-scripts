@@ -40,7 +40,7 @@ expect_outputs cyberpunk-butterfly00 png100 build/cyberpunk-butterfly00100.png
 expect_outputs cyberpunk-butterfly00 blend blend/cyberpunk-butterfly00.blend
 expect_outputs cyberpunk-butterfly00 gltf build/cyberpunk-butterfly00.gltf build/cyberpunk-butterfly00.bin
 expect_outputs cyberpunk-butterfly00 obj build/cyberpunk-butterfly00.obj build/cyberpunk-butterfly00.mtl
-expect_outputs steampunk-gear02 usdz build/steampunk-gear02.usdz
+expect_outputs steampunk-gear02 glb build/steampunk-gear02.glb
 
 # <project> clean removes every output of that project, the extra files too
 mkdir -p build blend
