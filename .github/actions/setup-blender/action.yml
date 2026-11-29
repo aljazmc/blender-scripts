@@ -5,10 +5,12 @@ description: >
   renders in software) and FFmpeg; fail when Blender is not of a supported
   series (see .github/check_blender.sh).
 
+# act runs the jobs in images that bring all of it, so nothing is installed there
 runs:
   using: composite
   steps:
     - name: Install Blender and FFmpeg
+      if: ${{ !env.ACT }}
       shell: bash
       run: |
         sudo apt-get update

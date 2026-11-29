@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+
+# On GitHub every job runs on ubuntu-latest. act, on localhost, runs the jobs that
+# need Blender in aljazmc/blender-alpine or -debian and the others in
+# aljazmc/actions-alpine or -debian (see .actrc and .github/act.sh).
 jobs:
   lint-shellcheck:
     runs-on: ubuntu-latest
@@ -17,8 +21,8 @@ jobs:
           fetch-depth: 1
           show-progress: false
       # shellcheck comes with the ubuntu-latest runner
-      # and with aljazmc/actions-debian for self-hosted
-      # testing with act
+      # and with aljazmc/actions-alpine and -debian for
+      # self-hosted testing with act
       - run: shellcheck --version
       - run: shellcheck project.sh tests/sh/*.sh tests/draft/blender .github/*.sh
 
@@ -48,7 +52,7 @@ jobs:
 
   test-python:
     # builds, animates and renders every scene in Blender
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-latest' }}
     timeout-minutes: 30
     name: test-python (${{ matrix.blender }})
     strategy:
@@ -77,7 +81,7 @@ jobs:
 
   test-exports:
     # exports every format of every project in draft and checks the files
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-latest' }}
     timeout-minutes: 60
     name: test-exports (${{ matrix.blender }})
     strategy:
@@ -107,7 +111,7 @@ jobs:
   test-readme:
     # runs the commands of README.md as a reader would (see
     # tests/py/readme_commands.py), with Blender in draft
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -117,5 +121,11 @@ jobs:
           show-progress: false
       - uses: ./.github/actions/setup-blender
       # shellcheck comes with the runner; ruff in the version of lint-ruff
-      - run: pipx install ruff==0.17.6
+      - if: ${{ !env.ACT }}
+        run: pipx install ruff==0.17.6
+      # the images of act have ruff, but no git
+      - if: ${{ env.ACT }}
+        run: |
+          if command -v apk; then doas apk add --no-cache git; exit; fi
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends git
       - run: PATH="$PWD/tests/draft:$PATH" python3 tests/py/readme_commands.py

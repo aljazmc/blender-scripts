@@ -1,0 +1,4 @@
+-P ubuntu-latest=aljazmc/actions-alpine:latest
+-P blender=aljazmc/blender-alpine:latest
+-W .github/workflows/ci.yml
+--matrix blender:ubuntu

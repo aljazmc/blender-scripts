@@ -25,6 +25,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
     __file__))))
 README = os.path.join(ROOT, "README.md")
 SKIP = "<!-- readme: skip -->"
+# act runs this in an image without Docker, so blocks with docker run are left out
+ACT = bool(os.environ.get("ACT"))
 TIMEOUT = 30 * 60
 
 # what every block runs with: a clone of this checkout in place of GitHub
@@ -53,8 +55,10 @@ def blocks(text):
         end = lines.index("```", start + 1)
         before = next((line for line in reversed(lines[:start])
                        if line.strip()), "")
-        if match[1] in ("sh", "console") and before.strip() != SKIP:
-            yield start + 1, match[1], "\n".join(lines[start + 1:end])
+        body = "\n".join(lines[start + 1:end])
+        if match[1] in ("sh", "console") and before.strip() != SKIP \
+                and not (ACT and "docker run" in body):
+            yield start + 1, match[1], body
         index = end + 1
 
 
