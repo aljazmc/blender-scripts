@@ -1,7 +1,7 @@
 #!/bin/bash
 
 FORMATS=(
-    avi bmp cin dpx dv exr fbx flv gif glb gltf hdr jp2 jpg
+    avi avif bmp cin dpx dv exr fbx flv gif glb gltf hdr jp2 jpg
     mkv mov mp4 mpg obj ogv ply png png100 rgb stl tga tif vob webm webp
 )
 

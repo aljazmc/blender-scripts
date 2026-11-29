@@ -4,14 +4,14 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Blender](https://img.shields.io/badge/Blender-bpy-e87d0d?logo=blender&logoColor=white)](https://www.blender.org/)
 [![Python](https://img.shields.io/badge/Python-Blender's%20own-3776ab?logo=python&logoColor=white)](https://docs.blender.org/api/current/)
-[![FFmpeg](https://img.shields.io/badge/FFmpeg-gif-007808?logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
+[![FFmpeg](https://img.shields.io/badge/FFmpeg-gif%20webp%20avif-007808?logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![ShellCheck](https://img.shields.io/badge/ShellCheck-checked-4eaa25?logo=gnubash&logoColor=white)](https://www.shellcheck.net/)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
 
 Animated 3D scenes written as code. Python scripts build every object,
 material, light, camera and keyframe in Blender through its `bpy` API, and a
-shell script renders and exports them to images, videos and 3D formats, 31
+shell script renders and exports them to images, videos and 3D formats, 32
 in all.
 
 ![cyberpunk-butterfly00: a neon butterfly flying over a synthwave grid](gallery/cyberpunk-butterfly00.gif)
@@ -20,7 +20,7 @@ in all.
 
 - **Scenes from code.** A project builds its whole scene, from meshes and
   shaders to the camera's flight path, in Blender's empty startup file.
-- **31 outputs.** Still images, videos, an animated GIF, 3D formats for
+- **32 outputs.** Still images, videos, an animated GIF, 3D formats for
   other programs, and the `.blend` file to keep editing in Blender.
 - **One command per output.** `./project.sh <project> <format>` runs
   Blender in the background and fails when the script fails.
@@ -53,8 +53,11 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
 
 The container renders without a GPU, so the 3D formats take seconds, a still
 about a minute and a video hours (see
-[Troubleshooting](#troubleshooting)). `aljazmc/blender-alpine` is not
-recommended: its Blender 5.1.2 can't write WebP and sometimes crashes on PLY.
+[Troubleshooting](#troubleshooting)). Every format works in
+[aljazmc/blender-alpine](https://hub.docker.com/r/aljazmc/blender-alpine) too,
+from its first build with mimalloc on: older ones crash on PLY. Only formats
+that work in both images and with the Blender of Ubuntu are supported, so there
+is no Alembic or USD.
 
 ### In 3D
 
@@ -71,7 +74,7 @@ shows only in Blender's own renders.
 | --- | --- |
 | Blender | any 5.0, 5.1 or 5.2 release, as `blender` on the `PATH`; the scenes use the EEVEE renderer. CI tests 5.0.1 (Ubuntu 26.04) and 5.2.3 (Debian forky) |
 | NumPy | for `fbx`, `glb` and `gltf`; Blender from blender.org includes it, distribution packages may not |
-| FFmpeg | `ffmpeg` on the `PATH`; makes the `gif`, but `project.sh` checks for it on every run |
+| FFmpeg | `ffmpeg` on the `PATH`; makes the `gif`, `webp` and `avif`, but `project.sh` checks for it on every run |
 
 On Ubuntu 26.04:
 
@@ -101,14 +104,15 @@ prints the usage with every format and the first ten projects.
 
 | Kind | Formats |
 | --- | --- |
-| Still images | `png` `png100` `jpg` `webp` `bmp` `tif` `tga` `jp2` `exr` `hdr` `dpx` `cin` `rgb` |
+| Still images | `png` `png100` `jpg` `webp` `avif` `bmp` `tif` `tga` `jp2` `exr` `hdr` `dpx` `cin` `rgb` |
 | Videos | `mp4` `mkv` `webm` `mov` `avi` `ogv` `flv` `mpg` `vob` `dv` `gif` |
 | 3D scenes | `glb` `gltf` `fbx` `obj` `ply` `stl` |
 | Blender | `blend` |
 
 - **Still images** render one 1920×1080 frame: `png` the middle frame of
   the animation, the others frame 100 (`png100` is written as
-  `build/<project>100.png`).
+  `build/<project>100.png`). `webp` and `avif` are encoded by FFmpeg, because
+  not every Blender can write them.
 - **Videos** render the whole animation at 1920×1080, except `dv`, which is
   PAL DV at 720×576 and 25 fps. `gif` renders it at 640×360 and assembles
   the frames with FFmpeg, using a palette made from the animation itself.
@@ -281,7 +285,9 @@ the Blender of Debian forky. `test-exports` runs `exports.sh`, and `test-readme`
 runs the commands of this README with `tests/py/readme_commands.py`, also in
 draft: every `sh` block must succeed, except one after
 `<!-- readme: skip -->`, and the quick start clones the commit under test
-instead of GitHub. Dependabot proposes updates of the actions every month.
+instead of GitHub. The exports can be checked in either image locally, e.g.
+`docker run --rm --user root -v "$PWD:/repo:ro" -w /repo aljazmc/blender-alpine bash tests/sh/exports.sh`.
+Dependabot proposes updates of the actions every month.
 
 ## Releases
 

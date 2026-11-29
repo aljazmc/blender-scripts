@@ -60,6 +60,7 @@ codec_of() {
         tga) echo targa ;;
         jp2) echo jpeg2000 ;;
         rgb) echo sgi ;;
+        avif) echo av1 ;;
         *) echo "$1" ;;
     esac
 
@@ -116,7 +117,7 @@ valid() {
     case "$1" in
         # ffprobe knows no Cineon; its magic number is 80 2a 5f d7
         cin) [ "$(head -c 4 "$2" | od -An -tx1 | tr -d ' ')" = 802a5fd7 ] ;;
-        png | png100 | jpg | webp | bmp | tif | tga | jp2 | exr | hdr | dpx | rgb)
+        png | png100 | jpg | webp | avif | bmp | tif | tga | jp2 | exr | hdr | dpx | rgb)
             picture "$2" 192x108 && [ "$(codec "$2")" = "$(codec_of "$1")" ] ;;
         gif) picture "$2" 64x36 && [ "$(frames "$2")" -gt 1 ] ;;
         dv) picture "$2" 720x576 && [ "$(frames "$2")" -gt 1 ] ;;
