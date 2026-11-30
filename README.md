@@ -87,6 +87,7 @@ sudo apt install blender ffmpeg python3-numpy libegl1 libgl1-mesa-dri
 
 <!-- readme: skip -->
 ```sh
+./project.sh new <project>             # make a project from a template
 ./project.sh <project> <format>        # build one format
 ./project.sh <project> all             # build every format
 ./project.sh all <format>              # build every project
@@ -161,6 +162,11 @@ scripts/cyberpunk-butterfly00/
 The last part of the folder name is the module and function name, so it
 must be a valid Python name. A project needs nothing outside its folder.
 
+`./project.sh new example-shape00` starts a project: it makes
+`scripts/example-shape00/` with a minimal `shape00.py` that
+builds right away
+(a lit, swaying monkey head with a camera), to be changed into the real thing.
+
 `cyberpunk-butterfly00` is a ten second, 30 fps flight of a neon butterfly
 over a synthwave grid towards a striped sun. It is the 3D version of the
 drawing in [inkscape-scripts](https://github.com/aljazmc/inkscape-scripts),
@@ -220,6 +226,8 @@ so they render nothing and never touch `build/` or `blend/`:
 
 - `tests/sh/test_project.sh` checks that `project.sh` rejects bad arguments
   with its usage and exit code 1.
+- `tests/sh/test_new.sh` checks that `project.sh new` makes a valid project and
+  rejects names that can't be one.
 - `tests/sh/test_formats.sh` checks that the formats of `project.sh`, the
   exporters in `scripts/` and this README agree: every format has an
   exporter that writes its own file, every exporter is listed, the Formats
