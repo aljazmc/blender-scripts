@@ -97,7 +97,7 @@ def probe(project, code, timeout=900):
         [BLENDER, "-b", "--factory-startup", "--python-exit-code", "1",
          "--python-expr", script, "--", project],
         capture_output=True, text=True, timeout=timeout, cwd=ROOT, check=False,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PREVIEW": ""},
     )
     lines = [line for line in result.stdout.splitlines() if line.startswith("RESULT ")]
     if result.returncode != 0 or not lines:

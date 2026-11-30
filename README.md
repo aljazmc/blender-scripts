@@ -101,6 +101,22 @@ Outputs go to `build/<project>.<format>`, and `blend` outputs to
 rebuild. Run `./project.sh` from the repository root. Without arguments, it
 prints the usage with every format and the first ten projects.
 
+### Previews
+
+`PREVIEW=1` renders at half resolution and every fourth frame, for a quick
+look while a scene is being written:
+
+```sh
+PREVIEW=1 ./project.sh cyberpunk-butterfly00 mp4
+```
+
+Previews go to `build/preview/`, so they never replace the real outputs, and
+are made again each time. A video lasts as long as the whole one, at a quarter
+of its frame rate; a still is only smaller. The 3D formats and `blend`, which
+are not rendered, and `dv` and `mpg`, which allow no such size or frame rate,
+have no preview and are skipped. Cleaning an output removes its preview too;
+with `PREVIEW=1` it removes only the preview.
+
 ### Formats
 
 | Kind | Formats |
@@ -234,11 +250,11 @@ so they render nothing and never touch `build/` or `blend/`:
   table names every format, and the count of outputs is right.
 - `tests/sh/test_outputs.sh` checks the names of the outputs, as described
   under Usage, through the `clean` commands, with the files some exporters
-  write next to them (`.bin` for `gltf`, `.mtl` for `obj`).
+  write next to them (`.bin` for `gltf`, `.mtl` for `obj`) and the previews.
 - `tests/sh/test_run.sh` checks that `project.sh` runs Blender in the
   background with `--python-exit-code 1`, the right exporter and the project
   after `--`, for one project and for `all`; that it skips existing outputs,
-  reports a failed export with exit code 1 and stops when `blender` or
+  makes previews again and skips the formats without one, reports a failed export with exit code 1 and stops when `blender` or
   `ffmpeg` is missing.
 
 The Python tests run on plain Python. `tests/py/test_common.py` needs
@@ -249,7 +265,7 @@ measurements outside it (see `tests/py/blender.py`); together they take
 seconds per project:
 
 - `tests/py/test_common.py` checks that `load_project()` stops with a message
-  when the project is missing or unknown.
+  when the project is missing or unknown, and what it sets for a preview.
 - `tests/py/test_scene.py` checks the scene: a camera, the EEVEE renderer at
   1920×1080, a common frame rate, valid meshes without NaN coordinates, a
   material on every mesh, shaders and a world connected to their outputs (an

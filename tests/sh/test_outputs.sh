@@ -57,6 +57,20 @@ check "<project> clean removes all its outputs" \
     [ -z "$(find build blend -name 'cyberpunk-butterfly00*')" ]
 check "<project> clean keeps other projects' outputs" [ -e build/nature-fern01.png ]
 
+# PREVIEW=1 cleans only the previews, and clean without it cleans them too
+mkdir -p build/preview
+touch build/nature-fern01.png build/preview/nature-fern01.png \
+    build/preview/nature-fern01100.png build/preview/steampunk-gear02.png
+PREVIEW=1 ./project.sh nature-fern01 clean > /dev/null 2>&1
+check "PREVIEW=1 <project> clean removes its previews" \
+    [ -z "$(find build/preview -name 'nature-fern01*')" ]
+check "and keeps its outputs" [ -e build/nature-fern01.png ]
+check "and other projects' previews" [ -e build/preview/steampunk-gear02.png ]
+touch build/preview/nature-fern01.png
+./project.sh nature-fern01 png clean > /dev/null 2>&1
+check "<project> <format> clean removes the preview too" \
+    [ -z "$(find build -name 'nature-fern01*')" ]
+
 ./project.sh clean > /dev/null 2>&1
 check "clean removes build/" [ ! -e build ]
 check "clean removes blend/" [ ! -e blend ]

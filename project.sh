@@ -5,6 +5,17 @@ FORMATS=(
     mkv mov mp4 mpg obj ogv ply png png100 rgb stl tga tif vob webm webp
 )
 
+# no preview: 3D files and the scene are not rendered, DV has one picture size
+# only and MPEG-1 no frame rate that low
+NO_PREVIEW=(blend dv fbx glb gltf mpg obj ply stl)
+
+# PREVIEW=1: half resolution and every fourth frame (see scripts/common.py)
+case "$PREVIEW" in
+    "" | 0) PREVIEW="" ;;
+    *) PREVIEW=1 ;;
+esac
+export PREVIEW
+
 status=0
 
 require() {
@@ -35,6 +46,24 @@ output() {
 
 }
 
+has_preview() {
+
+    local format
+    for format in "${NO_PREVIEW[@]}"; do
+        [ "$1" = "$format" ] && return 1
+    done
+    return 0
+
+}
+
+preview() {
+
+    local file
+    file=$(output "$1" "$2")
+    echo "build/preview/${file#build/}"
+
+}
+
 run() {
 
     local script file
@@ -42,7 +71,10 @@ run() {
     [ "$2" = "blend" ] && script="saveblend"
     file=$(output "$1" "$2")
 
-    if [ -e "$file" ]; then
+    # previews are for a scene in the making, so they are always made again
+    if [ -n "$PREVIEW" ]; then
+        has_preview "$2" || { echo "Skipping $file ($2 has no preview)"; return; }
+    elif [ -e "$file" ]; then
         echo "Skipping $file (already exists)"
         return
     fi
@@ -56,11 +88,15 @@ run() {
 
 remove() {
 
-    local file files=("$(output "$1" "$2")")
-    case "$2" in
-        gltf) files+=("build/$1.bin") ;;
-        obj) files+=("build/$1.mtl") ;;
-    esac
+    local file files=()
+    has_preview "$2" && files+=("$(preview "$1" "$2")")
+    if [ -z "$PREVIEW" ]; then
+        files+=("$(output "$1" "$2")")
+        case "$2" in
+            gltf) files+=("build/$1.bin") ;;
+            obj) files+=("build/$1.mtl") ;;
+        esac
+    fi
 
     for file in "${files[@]}"; do
         if [ -e "$file" ]; then
@@ -240,6 +276,7 @@ usage() {
     echo "            or: $0 {all|<project>} {all|blend|${FORMATS[*]}}" >&2
     echo "            or: $0 {all|<project>} clean" >&2
     echo "            or: $0 {all|<project>} {blend|${FORMATS[*]}} clean" >&2
+    echo "PREVIEW=1 $0 ... renders at half resolution and every fourth frame" >&2
     echo "Projects: $(projects | head | paste -sd'\n' )" >&2
     exit 1
 

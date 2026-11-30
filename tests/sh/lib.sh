@@ -8,9 +8,11 @@
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 failures=0
+# a preview only where a test asks for it
+unset PREVIEW
 
 # Make a sandbox and cd into it. The stand-in blender writes each call to
-# calls.log and exits with $BLENDER_EXIT (default 0).
+# calls.log, after PREVIEW if it is set, and exits with $BLENDER_EXIT (default 0).
 sandbox() {
 
     SANDBOX=$(mktemp -d)
@@ -27,7 +29,7 @@ sandbox() {
     mkdir bin
     cat > bin/blender <<'EOF'
 #!/bin/bash
-echo "blender $*" >> calls.log
+echo "${PREVIEW:+PREVIEW=$PREVIEW }blender $*" >> calls.log
 exit "${BLENDER_EXIT:-0}"
 EOF
     printf '#!/bin/bash\nexit 0\n' > bin/ffmpeg

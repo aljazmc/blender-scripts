@@ -55,6 +55,28 @@ expect_calls "an existing output is skipped" "" -- nature-fern01 webm
 check "and says so" grep -q "Skipping build/nature-fern01.webm" output.log
 rm -rf build
 
+export PREVIEW=1
+expect_calls "PREVIEW=1 reaches Blender" \
+    "PREVIEW=1 blender -b --python-exit-code 1 -P scripts/exportmp4.py -- nature-fern01" \
+    -- nature-fern01 mp4
+mkdir -p build/preview
+touch build/nature-fern01.mp4 build/preview/nature-fern01.mp4
+expect_calls "a preview is made again, whatever exists" \
+    "PREVIEW=1 blender -b --python-exit-code 1 -P scripts/exportmp4.py -- nature-fern01" \
+    -- nature-fern01 mp4
+for format in blend dv fbx glb gltf mpg obj ply stl; do
+    expect_calls "$format has no preview" "" -- nature-fern01 "$format"
+    check "and says so" grep -q "$format has no preview" output.log
+done
+PREVIEW=0
+expect_calls "PREVIEW=0 is no preview" "" -- nature-fern01 mp4
+unset PREVIEW
+touch build/preview/steampunk-gear02.mp4
+expect_calls "a preview is no reason to skip the whole" \
+    "blender -b --python-exit-code 1 -P scripts/exportmp4.py -- steampunk-gear02" \
+    -- steampunk-gear02 mp4
+rm -rf build
+
 BLENDER_EXIT=1 ./project.sh all png > output.log 2>&1
 code=$?
 check "a failed export exits with 1" [ "$code" -eq 1 ]

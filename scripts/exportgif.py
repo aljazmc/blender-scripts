@@ -11,8 +11,7 @@ from common import load_project
 
 output = load_project("build")
 
-scene = bpy.context.scene
-render = scene.render
+render = bpy.context.scene.render
 
 render.image_settings.media_type = 'IMAGE'
 render.image_settings.file_format = 'PNG'
@@ -28,8 +27,8 @@ with tempfile.TemporaryDirectory() as frames_dir:
     subprocess.run([
         "ffmpeg", "-y",
         "-framerate", str(render.fps / render.fps_base),
-        "-start_number", str(scene.frame_start),
-        "-i", os.path.join(frames_dir, "%04d.png"),
+        # a glob, as a preview leaves gaps in the numbers
+        "-pattern_type", "glob", "-i", os.path.join(frames_dir, "*.png"),
         "-vf", "split[a][b];[a]palettegen[p];[b][p]paletteuse",
         "-loop", "0",
         output + ".gif"
