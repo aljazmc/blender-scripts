@@ -192,6 +192,20 @@ smoothed flight path. The GIF above was exported with
 `./project.sh cyberpunk-butterfly00 gif` and reduced to 480×270 at 15 fps
 with FFmpeg to keep the file small.
 
+### Gallery
+
+`cyberpunk-butterfly01` to `cyberpunk-butterfly09` fly the same flight in
+the same colors, each showing off one thing Blender can do. Every script
+starts from `butterfly00.py` and adds one effect section, so comparing it
+with `butterfly00.py` shows only the effect. Their GIFs were made like the
+one above.
+
+| | | |
+|:-:|:-:|:-:|
+| ![cyberpunk-butterfly01: the butterfly as a glitching hologram](gallery/cyberpunk-butterfly01.gif)<br>**01 Hologram**<br>Wireframe modifier,<br>Geometry Nodes glitch | ![cyberpunk-butterfly02: hexagonal armor plates swarm over the wings](gallery/cyberpunk-butterfly02.gif)<br>**02 Nano armor**<br>Geometry Nodes raycast<br>and Extrude Mesh | ![cyberpunk-butterfly03: wings of lightning, with strikes into the grid](gallery/cyberpunk-butterfly03.gif)<br>**03 Lightning**<br>Shortest Edge Paths,<br>curve noise, Object Info |
+| ![cyberpunk-butterfly04: contrails, a curtain of light and sparks](gallery/cyberpunk-butterfly04.gif)<br>**04 Light trails**<br>Geometry Nodes particles,<br>motion blur | ![cyberpunk-butterfly05: glass wings and a chrome body over a wet grid](gallery/cyberpunk-butterfly05.gif)<br>**05 Glass and chrome**<br>EEVEE ray tracing,<br>thin film iridescence | ![cyberpunk-butterfly06: headlight beams sweeping through neon fog](gallery/cyberpunk-butterfly06.gif)<br>**06 Neon fog**<br>Volumetrics, scattering<br>lights, volumetric shadows |
+| ![cyberpunk-butterfly07: the wings dissolve into voxels and rebuild](gallery/cyberpunk-butterfly07.gif)<br>**07 Voxels**<br>Instancing on a voxel grid<br>with UVs passed on | ![cyberpunk-butterfly08: the scene drawn like a comic book](gallery/cyberpunk-butterfly08.gif)<br>**08 Comic book**<br>Shader to RGB, halftone,<br>Freestyle ink | ![cyberpunk-butterfly09: the flight played back from a worn VHS tape](gallery/cyberpunk-butterfly09.gif)<br>**09 VHS tape**<br>Compositor: Streaks glare,<br>Lens Distortion, glitches |
+
 Themes such as `cyberpunk`, `steampunk`, `nature` and historical eras are
 work in progress and kept out of the repository by `.gitignore` until they
 are ready.
