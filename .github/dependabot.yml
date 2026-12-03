@@ -1,6 +1,8 @@
 # Monthly pull requests that update the actions of the workflows and of
-# .github/actions/. Ruff is pinned in ci.yml, which Dependabot doesn't read:
-# raise it by hand.
+# .github/actions/. They are pinned by commit, with the version in a comment
+# that Dependabot updates too. Ruff is pinned in ci.yml, and Blender in
+# .github/actions/setup-blender, which Dependabot doesn't read: raise them by
+# hand. The runner is pinned to ubuntu-26.04 in the workflows and .actrc.
 
 version: 2
 updates:

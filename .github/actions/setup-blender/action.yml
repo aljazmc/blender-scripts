@@ -30,7 +30,7 @@ runs:
     - name: Restore the download of Blender
       if: ${{ !env.ACT }}
       id: cache
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/blender-${{ inputs.version }}-linux-x64.tar.xz
         key: blender-${{ inputs.version }}-linux-x64-${{ inputs.sha256 }}

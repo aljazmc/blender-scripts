@@ -348,7 +348,7 @@ gh act -j test-python     # one job
 
 The jobs that need Blender run in `aljazmc/blender-debian`, with the Blender
 5.2 of Debian forky, the others in `aljazmc/actions-debian` (see `.actrc`).
-On GitHub every job runs on `ubuntu-latest`.
+On GitHub every job runs on `ubuntu-26.04`, pinned like the actions, which are pinned by commit.
 
 ## Releases
 

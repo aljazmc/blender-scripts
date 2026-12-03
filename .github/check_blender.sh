@@ -3,7 +3,7 @@
 # Fail unless the blender on the PATH is of a supported series. Any patch
 # release of a series matches:
 #
-#   5.2   blender.org on ubuntu-latest (.github/actions/setup-blender),
+#   5.2   blender.org on ubuntu-26.04 (.github/actions/setup-blender),
 #         Debian forky, aljazmc/blender-debian (act)
 
 SERIES=(5.2)
