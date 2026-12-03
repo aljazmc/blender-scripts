@@ -347,8 +347,10 @@ gh act -j test-python     # one job
 ```
 
 The jobs that need Blender run in `aljazmc/blender-debian`, with the Blender
-5.2 of Debian forky, the others in `aljazmc/actions-debian` (see `.actrc`).
-On GitHub every job runs on `ubuntu-26.04`, pinned like the actions, which are pinned by commit.
+5.2.3 of Debian forky, the others in `aljazmc/actions-debian`, both pinned
+by tag and digest in `.actrc`: raise them there by hand, to the tags and
+digests on Docker Hub. On GitHub every job runs on `ubuntu-26.04`, and the
+actions are pinned by commit.
 
 ## Releases
 
