@@ -3,11 +3,10 @@
 # Fail unless the blender on the PATH is of a supported series. Any patch
 # release of a series matches:
 #
-#   5.0   Ubuntu 26.04, ubuntu-latest
-#   5.1   Alpine 3.24, aljazmc/blender-alpine
-#   5.2   Debian forky, aljazmc/blender-debian
+#   5.2   blender.org on ubuntu-latest (.github/actions/setup-blender),
+#         Debian forky, aljazmc/blender-debian (act)
 
-SERIES=(5.0 5.1 5.2)
+SERIES=(5.2)
 
 # "Blender 5.2.3 LTS"
 version=$(blender --version | awk '/^Blender [0-9]/ && !found {print $2; found = 1}')

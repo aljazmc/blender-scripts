@@ -53,11 +53,8 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
 
 The container renders without a GPU, so the 3D formats take seconds, a still
 about a minute and a video hours (see
-[Troubleshooting](#troubleshooting)). Every format works in
-[aljazmc/blender-alpine](https://hub.docker.com/r/aljazmc/blender-alpine) too,
-from its first build with mimalloc on: older ones crash on PLY. Only formats
-that work in both images and with the Blender of Ubuntu are supported, so there
-is no Alembic or USD.
+[Troubleshooting](#troubleshooting)). Only formats that work in the image and
+with Blender from blender.org are supported, so there is no Alembic or USD.
 
 ### In 3D
 
@@ -72,15 +69,21 @@ shows only in Blender's own renders.
 
 | Requirement | Notes |
 | --- | --- |
-| Blender | any 5.0, 5.1 or 5.2 release, as `blender` on the `PATH`; the scenes use the EEVEE renderer. CI tests 5.0.1 (Ubuntu 26.04) and 5.2.3 (Debian forky) |
+| Blender | any 5.2 release, as `blender` on the `PATH`; the scenes use the EEVEE renderer. CI tests 5.2.5 (blender.org) on GitHub and 5.2.3 (Debian forky) locally with act |
 | NumPy | for `fbx`, `glb` and `gltf`; Blender from blender.org includes it, distribution packages may not |
 | FFmpeg | `ffmpeg` on the `PATH`; makes the `gif`, `webp` and `avif`, but `project.sh` checks for it on every run |
 
-On Ubuntu 26.04:
+On Ubuntu 26.04, whose own `blender` package is 5.0, take Blender from
+[blender.org](https://www.blender.org/download/), as CI does (see
+[.github/actions/setup-blender](.github/actions/setup-blender/install.sh)):
 
 <!-- readme: skip -->
 ```sh
-sudo apt install blender ffmpeg python3-numpy libegl1 libgl1-mesa-dri
+sudo apt install ffmpeg libegl1 libgl1 libgl1-mesa-dri libxi6 libxkbcommon0 libxrender1 libxxf86vm1
+curl -fLO https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
+sudo mkdir -p /opt/blender
+sudo tar -xJf blender-5.2.5-linux-x64.tar.xz -C /opt/blender --strip-components=1
+sudo ln -sf /opt/blender/blender /usr/local/bin/blender
 ```
 
 ## Usage
@@ -234,7 +237,7 @@ takes from the system Python. Install `python3-numpy`, or use Blender from
 
 **`enum "BLENDER_EEVEE" not found`, or another `TypeError` about an enum or a
 keyword.** Blender is too old, such as 4.3.2 in Debian 13. Check it with
-`blender --version` and install a 5.0, 5.1 or 5.2 release, or use Docker.
+`blender --version` and install a 5.2 release, or use Docker.
 
 **A video takes hours.** Without a GPU, a 1920×1080 frame takes about 40
 seconds on four CPU cores, and `cyberpunk-butterfly00` has 300. Render on a
@@ -307,7 +310,7 @@ Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/*.sh tests/sh/fake/* tests/draft/blender .github/*.sh
+shellcheck project.sh tests/sh/*.sh tests/sh/fake/* tests/draft/blender .github/*.sh .github/actions/*/*.sh
 ruff check .
 ```
 
@@ -320,17 +323,16 @@ signature and contents. It takes minutes, so it is not one of the
 
 GitHub Actions runs the linters and the tests on every push and pull
 request, see [.github/workflows/ci.yml](.github/workflows/ci.yml). The jobs
-that need Blender check that it is a 5.0, 5.1 or 5.2 release (see
-`.github/check_blender.sh`) and render without a GPU. They install the
-Blender of Ubuntu with
-[.github/actions/setup-blender](.github/actions/setup-blender/action.yml);
-`test-python` and `test-exports` also run in `aljazmc/blender-debian`, with
-the Blender of Debian forky. `test-exports` runs `exports.sh`, and `test-readme`
+that need Blender check that it is a 5.2 release (see
+`.github/check_blender.sh`) and render without a GPU. They install Blender
+5.2 from blender.org, checked against its SHA-256 and cached between runs,
+with [.github/actions/setup-blender](.github/actions/setup-blender/action.yml).
+`test-exports` runs `exports.sh`, and `test-readme`
 runs the commands of this README with `tests/py/readme_commands.py`, also in
 draft: every `sh` block must succeed, except one after
 `<!-- readme: skip -->`, and the quick start clones the commit under test
-instead of GitHub. The exports can be checked in either image locally, e.g.
-`docker run --rm --user root -v "$PWD:/repo:ro" -w /repo aljazmc/blender-alpine bash tests/sh/exports.sh`.
+instead of GitHub. The exports can be checked in the Debian image locally:
+`docker run --rm --user root -v "$PWD:/repo:ro" -w /repo aljazmc/blender-debian bash tests/sh/exports.sh`.
 Dependabot proposes updates of the actions every month.
 
 ### CI on localhost
@@ -340,15 +342,13 @@ Dependabot proposes updates of the actions every month.
 
 <!-- readme: skip -->
 ```sh
-gh act                    # in the Alpine images
+gh act                    # every job
 gh act -j test-python     # one job
-.github/act.sh            # in the Alpine images and, if they fail, in the Debian ones
 ```
 
-The jobs that need Blender run in `aljazmc/blender-alpine` or
-`aljazmc/blender-debian`, the others in `aljazmc/actions-alpine` or
-`aljazmc/actions-debian` (see `.actrc`). act can't fall back to another image, so
-only `.github/act.sh` tries Debian. On GitHub every job runs on `ubuntu-latest`.
+The jobs that need Blender run in `aljazmc/blender-debian`, with the Blender
+5.2 of Debian forky, the others in `aljazmc/actions-debian` (see `.actrc`).
+On GitHub every job runs on `ubuntu-latest`.
 
 ## Releases
 

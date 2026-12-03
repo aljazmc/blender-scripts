@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# .github/check_blender.sh accepts any patch release of Blender 5.0, 5.1 and 5.2
+# .github/check_blender.sh accepts any patch release of Blender 5.2
 # and nothing else, with a stand-in for blender.
 #
 # Run from anywhere: bash tests/sh/test_check_blender.sh
@@ -21,10 +21,10 @@ expect() {
 
 }
 
-for version in 5.0.1 5.1 5.1.0 5.1.2 5.2.0 "5.2.3 LTS" "5.2.10 LTS"; do
+for version in 5.2 5.2.0 "5.2.3 LTS" "5.2.5 LTS" "5.2.10 LTS"; do
     expect 0 "Blender $version"
 done
-for version in 4.3.2 5.3.0 5.10.0 5.20.1 6.1.0 15.1.2; do
+for version in 4.3.2 5.0.1 5.1 5.1.2 5.3.0 5.10.0 5.20.1 6.1.0 15.1.2; do
     expect 1 "Blender $version"
 done
 expect 1 "no version"

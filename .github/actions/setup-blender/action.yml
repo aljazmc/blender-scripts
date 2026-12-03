@@ -1,21 +1,47 @@
 name: Set up Blender
 description: >
-  Install the Blender of Ubuntu, NumPy, which its exporters need, the
+  Install the official Linux build of Blender from download.blender.org
+  (checked against its SHA-256, and cached between runs), FFmpeg and the
   libraries to render with EEVEE on a machine without a screen or GPU (Mesa
-  renders in software) and FFmpeg; fail when Blender is not of a supported
-  series (see .github/check_blender.sh).
+  renders in software); fail when Blender is not of a supported series (see
+  .github/check_blender.sh). The build brings its own Python, with the NumPy
+  its exporters need.
+
+inputs:
+  version:
+    description: Blender release, as named on download.blender.org
+    default: "5.2.5"
+  sha256:
+    description: SHA-256 of blender-<version>-linux-x64.tar.xz, from blender-<version>.sha256
+    default: 6a93f1316ea794dec3027129fbc05f48b368184be25a8f993dd0301a6020a204
 
 # act runs the jobs in images that bring all of it, so nothing is installed there
 runs:
   using: composite
   steps:
-    - name: Install Blender and FFmpeg
+    - name: Install FFmpeg and the libraries Blender needs
       if: ${{ !env.ACT }}
       shell: bash
       run: |
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends \
-          blender ffmpeg libegl1 libgl1 libgl1-mesa-dri python3-numpy
+          ffmpeg libegl1 libgl1 libgl1-mesa-dri libice6 libsm6 libx11-6 \
+          libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1
+    - name: Restore the download of Blender
+      if: ${{ !env.ACT }}
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/blender-${{ inputs.version }}-linux-x64.tar.xz
+        key: blender-${{ inputs.version }}-linux-x64-${{ inputs.sha256 }}
+    - name: Install Blender ${{ inputs.version }}
+      if: ${{ !env.ACT }}
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA256: ${{ inputs.sha256 }}
+        CACHED: ${{ steps.cache.outputs.cache-hit }}
+      run: '"$GITHUB_ACTION_PATH/install.sh"'
     - name: Check that Blender is of a supported series
       shell: bash
       run: '"$GITHUB_ACTION_PATH/../../check_blender.sh"'

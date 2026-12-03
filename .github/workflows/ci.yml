@@ -9,9 +9,10 @@ permissions:
   contents: read
 
 
-# On GitHub every job runs on ubuntu-latest. act, on localhost, runs the jobs that
-# need Blender in aljazmc/blender-alpine or -debian and the others in
-# aljazmc/actions-alpine or -debian (see .actrc and .github/act.sh).
+# On GitHub every job runs on ubuntu-latest, with Blender 5.2 from blender.org
+# (see .github/actions/setup-blender). act, on localhost, runs the jobs that
+# need Blender in aljazmc/blender-debian and the others in
+# aljazmc/actions-debian (see .actrc).
 jobs:
   lint-shellcheck:
     runs-on: ubuntu-latest
@@ -21,10 +22,10 @@ jobs:
           fetch-depth: 1
           show-progress: false
       # shellcheck comes with the ubuntu-latest runner
-      # and with aljazmc/actions-alpine and -debian for
+      # and with aljazmc/actions-debian for
       # self-hosted testing with act
       - run: shellcheck --version
-      - run: shellcheck project.sh tests/sh/*.sh tests/sh/fake/* tests/draft/blender .github/*.sh
+      - run: shellcheck project.sh tests/sh/*.sh tests/sh/fake/* tests/draft/blender .github/*.sh .github/actions/*/*.sh
 
   lint-ruff:
     runs-on: ubuntu-latest
@@ -54,59 +55,25 @@ jobs:
     # builds, animates and renders every scene in Blender
     runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-latest' }}
     timeout-minutes: 30
-    name: test-python (${{ matrix.blender }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # the Blender of the runner, and of Debian forky
-          - blender: ubuntu
-          - blender: debian
-            image: aljazmc/blender-debian:latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           show-progress: false
       - uses: ./.github/actions/setup-blender
-        if: ${{ !matrix.image }}
-      - if: ${{ !matrix.image }}
-        run: python3 -m unittest discover tests/py
-      - if: matrix.image
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: |
-          docker run --rm --user root -v "$PWD:/repo:ro" -w /repo "$IMAGE" \
-            bash -c '.github/check_blender.sh && python3 -m unittest discover tests/py'
+      - run: python3 -m unittest discover tests/py
 
   test-exports:
     # exports every format of every project in draft and checks the files
     runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-latest' }}
     timeout-minutes: 60
-    name: test-exports (${{ matrix.blender }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # the Blender of the runner, and of Debian forky
-          - blender: ubuntu
-          - blender: debian
-            image: aljazmc/blender-debian:latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           show-progress: false
       - uses: ./.github/actions/setup-blender
-        if: ${{ !matrix.image }}
-      - if: ${{ !matrix.image }}
-        run: bash tests/sh/exports.sh
-      - if: matrix.image
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: |
-          docker run --rm --user root -v "$PWD:/repo:ro" -w /repo "$IMAGE" \
-            bash -c '.github/check_blender.sh && bash tests/sh/exports.sh'
+      - run: bash tests/sh/exports.sh
 
   test-readme:
     # runs the commands of README.md as a reader would (see
@@ -123,9 +90,7 @@ jobs:
       # shellcheck comes with the runner; ruff in the version of lint-ruff
       - if: ${{ !env.ACT }}
         run: pipx install ruff==0.17.6
-      # the images of act have ruff, but no git
+      # the image of act has ruff, but no git
       - if: ${{ env.ACT }}
-        run: |
-          if command -v apk; then doas apk add --no-cache git; exit; fi
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends git
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends git
       - run: PATH="$PWD/tests/draft:$PATH" python3 tests/py/readme_commands.py
