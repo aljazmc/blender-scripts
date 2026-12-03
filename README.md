@@ -176,7 +176,8 @@ scripts/cyberpunk-butterfly00/
 ```
 
 The last part of the folder name is the module and function name, so it
-must be a valid Python name. A project needs nothing outside its folder.
+must be a valid Python name. A project may import the modules of other
+projects: `scripts/common.py` puts every project folder on `sys.path`.
 
 `./project.sh new example-shape00` starts a project: it makes
 `scripts/example-shape00/` with a minimal `shape00.py` that
@@ -196,8 +197,8 @@ with FFmpeg to keep the file small.
 
 `cyberpunk-butterfly01` to `cyberpunk-butterfly09` fly the same flight in
 the same colors, each showing off one thing Blender can do. Every script
-starts from `butterfly00.py` and adds one effect section, so comparing it
-with `butterfly00.py` shows only the effect. Their GIFs were made like the
+imports the scene, the butterfly and the flight from `butterfly00.py` and
+holds only its effect section. Their GIFs were made like the
 one above.
 
 | | | |

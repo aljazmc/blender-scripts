@@ -548,9 +548,8 @@ def animate(butterfly, wings, camera):
         camera.keyframe_insert("rotation_euler", frame=frame)
 
 
-def butterfly00():
-    clear_scene()
-    scene = setup_scene()
+def add_world(scene):
+    """Everything around the butterfly: sky, bloom, sun, grid and lights."""
     add_sky()
     add_bloom(scene)
     add_sun()
@@ -559,6 +558,12 @@ def butterfly00():
               color("#ff7ac0"))
     add_light("Fill Light", 'SUN', (math.radians(30), math.radians(20), 0),
               1.5, color("#7af6ff"))
+
+
+def butterfly00():
+    clear_scene()
+    scene = setup_scene()
+    add_world(scene)
     butterfly, wings = add_butterfly()
     camera = add_camera()
     animate(butterfly, wings, camera)

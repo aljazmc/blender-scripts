@@ -9,6 +9,7 @@ ignore = [
 ]
 
 [lint.isort]
-# modules that projects import from their own folder or from scripts/
-known-first-party = ["common"]
+# modules that projects import from their own folder, scripts/ or another
+# project's folder
+known-first-party = ["butterfly00", "common"]
 
