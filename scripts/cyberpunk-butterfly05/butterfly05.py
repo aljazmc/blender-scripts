@@ -50,7 +50,10 @@ def glass_wings():
                         ("Coat Weight", 0.3), ("Coat Roughness", 0.02)):
         shader.inputs[name].default_value = value
     tree.links.new(film, shader.inputs["Thin Film Thickness"])
-    shader.inputs["Thin Wall"].default_value = True
+    # Blender 5.2 and later: no bending of the view through the thin wings;
+    # earlier versions refract as through solid glass
+    if "Thin Wall" in shader.inputs:
+        shader.inputs["Thin Wall"].default_value = True
     material.use_raytrace_refraction = True
 
 
