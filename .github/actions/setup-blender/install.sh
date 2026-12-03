@@ -12,7 +12,9 @@ series=${VERSION%.*}
 download="$RUNNER_TEMP/$archive"
 
 if [ "${CACHED:-}" != "true" ]; then
-    curl -fsSL --retry 3 -o "$download" \
+    # download.blender.org answers 403 when many jobs ask at once: retry on any
+    # error, waiting 1, 2, 4... seconds
+    curl -fsSL --retry 6 --retry-all-errors -o "$download" \
         "https://download.blender.org/release/Blender$series/$archive"
 fi
 echo "$SHA256  $download" | sha256sum -c -
