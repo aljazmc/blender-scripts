@@ -357,7 +357,11 @@ the commit with the next version its
 [Conventional Commits](https://www.conventionalcommits.org/) ask for (see
 `.github/next_version.sh`), and
 [release.yml](.github/workflows/release.yml) publishes a release with the
-GIF and a zip of the still and the 3D files built from that commit:
+GIF and a zip of the still and the 3D files built from that commit. Its notes
+list the commits since the version before by kind (breaking changes,
+features, fixes and other changes) and say how to open the GLB (see
+`.github/release_notes.sh`, and `tests/sh/test_release_notes.sh` for what it
+writes):
 
 | Commits since the last version | Next version |
 | --- | --- |

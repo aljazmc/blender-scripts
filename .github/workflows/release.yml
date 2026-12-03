@@ -31,7 +31,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
-          fetch-depth: 1
+          # the notes need the commits and the tag before this one
+          fetch-depth: 0
+          fetch-tags: true
           show-progress: false
       - uses: ./.github/actions/setup-blender
       - name: Build the still and the 3D files
@@ -51,6 +53,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
+          # the commits since the last version by kind (see .github/release_notes.sh)
+          .github/release_notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --verify-tag --title "$TAG" \
-            --generate-notes "release/gallery-$TAG.zip" \
+            --notes-file "$RUNNER_TEMP/notes.md" "release/gallery-$TAG.zip" \
             gallery/*.gif build/*.png build/*.glb
