@@ -44,19 +44,10 @@ def vector_math(tree, operation, a, b=None, scale=None):
                 operation=operation).outputs[0]
 
 
-def voxel_group(paint, glow):
-    """Geometry Nodes: the wing (membrane 0, rim 1) is cut off past a front
-    that sweeps in from the tips and out again; past the front it is a
-    cloud of cubes in the paint material, glowing ones at the front."""
-    tree = bpy.data.node_groups.new("Voxel Dissolve", "GeometryNodeTree")
-    tree.interface.new_socket("Geometry", in_out='INPUT',
-                              socket_type='NodeSocketGeometry')
-    tree.interface.new_socket("Geometry", in_out='OUTPUT',
-                              socket_type='NodeSocketGeometry')
-    group_input = tree.nodes.new("NodeGroupInput").outputs[0]
-    group_output = tree.nodes.new("NodeGroupOutput").inputs[0]
-
-    # the front: at the tips at 0 s, near the root at 2.5 s, out at 5 s
+def dissolve_front(tree):
+    """The front that sweeps over the wing: at the tips at 0 s, near the
+    root at 2.5 s, out at 5 s. Returns the position field and how far a
+    point is past the front."""
     seconds = node(tree, "GeometryNodeInputSceneTime").outputs["Seconds"]
     front = math_node(tree, 'MULTIPLY_ADD', math_node(
         tree, 'COSINE', math_node(tree, 'MULTIPLY', seconds,
@@ -64,22 +55,29 @@ def voxel_group(paint, glow):
     position = node(tree, "GeometryNodeInputPosition").outputs[0]
     distance = node(tree, "ShaderNodeVectorMath", [(0, position)],
                     operation='LENGTH').outputs["Value"]
-    past = math_node(tree, 'SUBTRACT', distance, front)
+    return position, math_node(tree, 'SUBTRACT', distance, front)
 
-    # what is left of the wing, with a burning edge along the front
+
+def burning_wing(tree, geometry, past):
+    """What is left of the wing, with a burning edge along the front."""
     wing = node(tree, "GeometryNodeDeleteGeometry",
-                [("Geometry", group_input),
+                [("Geometry", geometry),
                  ("Selection", math_node(tree, 'GREATER_THAN', past, 0.0))],
                 domain='FACE').outputs[0]
-    wing = node(tree, "GeometryNodeSetMaterialIndex",
+    return node(tree, "GeometryNodeSetMaterialIndex",
                 [("Geometry", wing),
                  ("Selection", math_node(tree, 'GREATER_THAN', past, -0.05)),
                  ("Material Index", 1)]).outputs[0]
 
-    # one point per voxel cell over the membrane, holding the cell's UV
+
+def voxel_points(tree, geometry, position, past):
+    """One point per voxel cell over the membrane that the front has
+    passed, holding the cell's UV and how far past the front it was. The
+    distance is stored, as the cubes leave the place it was measured at:
+    returns the points and the stored distance."""
     index = node(tree, "GeometryNodeInputMaterialIndex").outputs[0]
     points = node(tree, "GeometryNodeDistributePointsOnFaces",
-                  [("Mesh", group_input),
+                  [("Mesh", geometry),
                    ("Selection", math_node(tree, 'LESS_THAN', index, 0.5)),
                    ("Density", 1.6 / VOXEL ** 2), ("Seed", 7)])
     uv = node(tree, "GeometryNodeInputNamedAttribute", [("Name", "UVMap")],
@@ -103,14 +101,17 @@ def voxel_group(paint, glow):
                        (0, math_node(tree, 'LESS_THAN', past, 0.0)),
                        (1, math_node(tree, 'GREATER_THAN', past, SCATTER))],
                        operation='OR').outputs[0])]).outputs[0]
-    # kept from here on, as the cubes leave the place it was measured at
     points = node(tree, "GeometryNodeStoreNamedAttribute",
                   [("Geometry", points), ("Name", "past"), ("Value", past)],
                   data_type='FLOAT').outputs[0]
     past = node(tree, "GeometryNodeInputNamedAttribute", [("Name", "past")],
                 data_type='FLOAT').outputs["Attribute"]
+    return points, past
 
-    # every cube flies off its own way, swept back and up, and tumbles
+
+def flying_cubes(tree, points, past):
+    """A cube on every point that flies off its own way, swept back and up,
+    tumbles and shrinks the further it is past the front."""
     cell = node(tree, "GeometryNodeInputIndex").outputs[0]
     own = node(tree, "FunctionNodeRandomValue",
                [("Min", (-0.7, -0.5, -0.4)), ("Max", (0.7, 0.3, 0.8)),
@@ -136,10 +137,13 @@ def voxel_group(paint, glow):
                  [("Points", points), ("Instance", cube.outputs["Mesh"]),
                   ("Rotation", tumble.outputs[0]),
                   ("Scale", vector(tree, size, size, size))])
-    cubes = node(tree, "GeometryNodeRealizeInstances",
-                 [("Geometry", cubes.outputs[0])]).outputs[0]
+    return node(tree, "GeometryNodeRealizeInstances",
+                [("Geometry", cubes.outputs[0])]).outputs[0]
 
-    # the wing's own material paints a cube by the UV it came from
+
+def painted_cubes(tree, cubes, past, paint, glow):
+    """The wing's own material paints a cube by the UV it came from; the
+    cubes still near the front glow."""
     voxel_uv = node(tree, "GeometryNodeInputNamedAttribute",
                     [("Name", "voxel_uv")], data_type='FLOAT_VECTOR')
     cubes = node(tree, "GeometryNodeStoreNamedAttribute",
@@ -148,10 +152,29 @@ def voxel_group(paint, glow):
                  data_type='FLOAT2', domain='CORNER').outputs[0]
     cubes = node(tree, "GeometryNodeSetMaterial",
                  [("Geometry", cubes), ("Material", paint)]).outputs[0]
-    cubes = node(tree, "GeometryNodeSetMaterial",
-                 [("Geometry", cubes),
-                  ("Selection", math_node(tree, 'LESS_THAN', past, 0.12)),
-                  ("Material", glow)]).outputs[0]
+    return node(tree, "GeometryNodeSetMaterial",
+                [("Geometry", cubes),
+                 ("Selection", math_node(tree, 'LESS_THAN', past, 0.12)),
+                 ("Material", glow)]).outputs[0]
+
+
+def voxel_group(paint, glow):
+    """Geometry Nodes: the wing (membrane 0, rim 1) is cut off past a front
+    that sweeps in from the tips and out again; past the front it is a
+    cloud of cubes in the paint material, glowing ones at the front."""
+    tree = bpy.data.node_groups.new("Voxel Dissolve", "GeometryNodeTree")
+    tree.interface.new_socket("Geometry", in_out='INPUT',
+                              socket_type='NodeSocketGeometry')
+    tree.interface.new_socket("Geometry", in_out='OUTPUT',
+                              socket_type='NodeSocketGeometry')
+    group_input = tree.nodes.new("NodeGroupInput").outputs[0]
+    group_output = tree.nodes.new("NodeGroupOutput").inputs[0]
+
+    position, past = dissolve_front(tree)
+    wing = burning_wing(tree, group_input, past)
+    points, past = voxel_points(tree, group_input, position, past)
+    cubes = flying_cubes(tree, points, past)
+    cubes = painted_cubes(tree, cubes, past, paint, glow)
 
     joined = node(tree, "GeometryNodeJoinGeometry")
     tree.links.new(cubes, joined.inputs[0])

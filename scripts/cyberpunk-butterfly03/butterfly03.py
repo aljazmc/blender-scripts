@@ -164,16 +164,21 @@ def lightning_group(arc):
     return tree
 
 
-def strike_group(butterfly, material):
-    """Geometry Nodes for an object at the origin: while "Strike" is on, a
-    forked bolt from the butterfly down to the grid, shaped by "Seed"."""
-    tree, _, group_output = geometry_group("Lightning Strike")
+def strike_keys(tree):
+    """The "Strike" switch, on while a strike lasts, and the "Seed" that
+    shapes its bolt, keyed on every frame."""
     frames = strike_frames()
     strike = node(tree, "ShaderNodeValue", label="Strike").outputs[0]
     key_every_frame(strike, lambda frame: 1.0 if frame in frames else 0.0)
     seed = node(tree, "ShaderNodeValue", label="Seed").outputs[0]
     key_every_frame(seed, lambda frame: frames.get(frame, (0, 0))[1])
+    return strike, seed
 
+
+def forked_bolt(tree, butterfly, seed, material):
+    """A bolt from the butterfly down to the grid with a branch forking off
+    it, jagged in the middle and shaped by seed. Returns the bolt and where
+    it hits the grid."""
     def random(low, high, number):
         return node(tree, "FunctionNodeRandomValue",
                     [("Min", low), ("Max", high), ("ID", number),
@@ -210,7 +215,15 @@ def strike_group(butterfly, material):
     seconds = math_node(tree, 'MULTIPLY', seed, 0.37)
     curves = jitter(tree, curves.outputs[0], seconds, 1.3, 1.1, taper)
     curves = jitter(tree, curves.outputs[0], seconds, 7.0, 0.18, taper)
-    bolt = tube(tree, curves.outputs[0], 0.022, material)
+    return tube(tree, curves.outputs[0], 0.022, material), end
+
+
+def strike_group(butterfly, material):
+    """Geometry Nodes for an object at the origin: while "Strike" is on, a
+    forked bolt from the butterfly down to the grid, shaped by "Seed"."""
+    tree, _, group_output = geometry_group("Lightning Strike")
+    strike, seed = strike_keys(tree)
+    bolt, end = forked_bolt(tree, butterfly, seed, material)
 
     ring = node(tree, "GeometryNodeCurvePrimitiveCircle",
                 [("Resolution", 48), ("Radius", 0.45)])

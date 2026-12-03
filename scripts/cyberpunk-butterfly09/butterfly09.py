@@ -51,16 +51,8 @@ def key_every_frame(socket, values):
         socket.keyframe_insert("default_value", frame=frame)
 
 
-def add_vhs(scene):
-    """Plays the picture, bloom included, back from the tape: extends the
-    compositor node group of add_bloom()."""
-    tree = scene.compositing_node_group
-    tree.name = "VHS"
-    output = next(n for n in tree.nodes if n.bl_idname == "NodeGroupOutput")
-    image = output.inputs[0].links[0].from_socket
-    glitches = glitch_frames()
-
-    # the horizontal flares of an anamorphic lens
+def anamorphic_flares(tree, image):
+    """The horizontal flares of an anamorphic lens."""
     flares = node(tree, "CompositorNodeGlare",
                   [("Image", image), ("Type", 'Streaks'),
                    ("Quality", 'High'), ("Threshold", 1.0),
@@ -68,19 +60,13 @@ def add_vhs(scene):
                    ("Streaks Angle", 0.0), ("Fade", 0.94),
                    ("Diagonal", False),
                    ("Tint", color("#7af6ff"))])
-    image = flares.outputs["Image"]
+    return flares.outputs["Image"]
 
-    # where a pixel is, from 0 to 1, and what the clock says
-    where = node(tree, "CompositorNodeImageCoordinates", [("Image", image)])
-    xy = node(tree, "ShaderNodeSeparateXYZ",
-              [(0, where.outputs["Normalized"])])
-    y = xy.outputs["Y"]
-    row = node(tree, "ShaderNodeSeparateXYZ",
-               [(0, where.outputs["Pixel"])]).outputs["Y"]
-    seconds = node(tree, "CompositorNodeSceneTime").outputs["Seconds"]
 
-    # the tracking band rolls down and tears the picture sideways; glitches
-    # tear all of it
+def tracking_tear(tree, image, y, seconds, glitches):
+    """The tracking band rolls down and tears the picture sideways;
+    glitches tear all of it. Returns the torn picture, the band and the
+    noise that shakes it."""
     tear = node(tree, "ShaderNodeValue", label="Tear").outputs[0]
     key_every_frame(tear, lambda frame: 1.0 if frame in glitches else 0.0)
     band_center = math_node(tree, 'SUBTRACT', 1.0, math_node(
@@ -103,8 +89,11 @@ def add_vhs(scene):
                   ("Displacement", node(tree, "ShaderNodeCombineXYZ",
                                         [("X", shake)]).outputs[0])]
                  ).outputs[0]
+    return image, band, wobble
 
-    # red and blue drift apart, wildly while glitching
+
+def rgb_split(tree, image, glitches):
+    """Red and blue drift apart, wildly while glitching."""
     split = node(tree, "ShaderNodeValue", label="RGB Split").outputs[0]
     key_every_frame(split, lambda frame: glitches.get(frame, CALM_SPLIT))
     channels = []
@@ -114,16 +103,14 @@ def add_vhs(scene):
                       ("X", math_node(tree, 'MULTIPLY', split, sign))])
         channels.append(node(tree, "CompositorNodeSeparateColor",
                              [("Image", moved.outputs[0])]).outputs[name])
-    image = node(tree, "CompositorNodeCombineColor",
-                 [("Red", channels[0]), ("Green", channels[1]),
-                  ("Blue", channels[2])]).outputs[0]
+    return node(tree, "CompositorNodeCombineColor",
+                [("Red", channels[0]), ("Green", channels[1]),
+                 ("Blue", channels[2])]).outputs[0]
 
-    # the bulging glass of a CRT, with color fringes towards its edges
-    image = node(tree, "CompositorNodeLensdist",
-                 [("Image", image), ("Distortion", 0.06),
-                  ("Dispersion", 0.035), ("Fit", True)]).outputs[0]
 
-    # scanlines, grain and a darker rim: one factor that dims the picture
+def worn_screen(tree, image, where, row, seconds):
+    """Scanlines, grain and a darker rim: one factor that dims the
+    picture."""
     lines = math_node(tree, 'SINE', math_node(tree, 'MULTIPLY', row,
                                               2 * math.pi / 3))
     lines = map_range(tree, lines, -1.0, 1.0, 0.78, 1.0)
@@ -139,8 +126,37 @@ def add_vhs(scene):
     rim = map_range(tree, centered, 0.35, 0.75, 1.0, 0.45, 'SMOOTHSTEP')
     dim = math_node(tree, 'MULTIPLY', math_node(tree, 'MULTIPLY', lines,
                                                 grain), rim)
-    image = node(tree, "ShaderNodeMix", [(0, 1.0), (6, image), (7, dim)],
-                 data_type='RGBA', blend_type='MULTIPLY').outputs[2]
+    return node(tree, "ShaderNodeMix", [(0, 1.0), (6, image), (7, dim)],
+                data_type='RGBA', blend_type='MULTIPLY').outputs[2]
+
+
+def add_vhs(scene):
+    """Plays the picture, bloom included, back from the tape: extends the
+    compositor node group of add_bloom()."""
+    tree = scene.compositing_node_group
+    tree.name = "VHS"
+    output = next(n for n in tree.nodes if n.bl_idname == "NodeGroupOutput")
+    image = output.inputs[0].links[0].from_socket
+    glitches = glitch_frames()
+
+    image = anamorphic_flares(tree, image)
+
+    # where a pixel is, from 0 to 1, and what the clock says
+    where = node(tree, "CompositorNodeImageCoordinates", [("Image", image)])
+    xy = node(tree, "ShaderNodeSeparateXYZ",
+              [(0, where.outputs["Normalized"])])
+    y = xy.outputs["Y"]
+    row = node(tree, "ShaderNodeSeparateXYZ",
+               [(0, where.outputs["Pixel"])]).outputs["Y"]
+    seconds = node(tree, "CompositorNodeSceneTime").outputs["Seconds"]
+
+    image, band, wobble = tracking_tear(tree, image, y, seconds, glitches)
+    image = rgb_split(tree, image, glitches)
+    # the bulging glass of a CRT, with color fringes towards its edges
+    image = node(tree, "CompositorNodeLensdist",
+                 [("Image", image), ("Distortion", 0.06),
+                  ("Dispersion", 0.035), ("Fit", True)]).outputs[0]
+    image = worn_screen(tree, image, where, row, seconds)
     # the band itself is a smear of brighter noise
     image = node(tree, "ShaderNodeMix",
                  [(0, math_node(tree, 'MULTIPLY', band, 0.35)), (6, image),

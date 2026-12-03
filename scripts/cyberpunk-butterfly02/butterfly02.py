@@ -90,19 +90,10 @@ def hexagon_cells(tree, membrane):
     return points
 
 
-def nano_group(name, plate, seam, wing):
-    """Geometry Nodes: armor plates over the faces of material 0 that grow
-    out of the object's origin and fall back, once every SECONDS. A wing is
-    covered by a hexagonal lattice, anything else by the cells of its dual
-    mesh."""
-    tree = bpy.data.node_groups.new(name, "GeometryNodeTree")
-    tree.interface.new_socket("Geometry", in_out='INPUT',
-                              socket_type='NodeSocketGeometry')
-    tree.interface.new_socket("Geometry", in_out='OUTPUT',
-                              socket_type='NodeSocketGeometry')
-    group_input = tree.nodes.new("NodeGroupInput").outputs[0]
-    group_output = tree.nodes.new("NodeGroupOutput").inputs[0]
-
+def suit_reach(tree):
+    """How far the suit reaches over time, as fields of a plate: "grown",
+    0 out of reach to 1 in place, "out_of_reach", "ring", a ring of energy
+    running outwards over the suit, and "landing", 1 - grown."""
     # how far out the suit reaches: out from 0.8 s, back from 6.8 s
     seconds = node(tree, "GeometryNodeInputSceneTime").outputs["Seconds"]
     t = math_node(tree, 'FLOORED_MODULO', seconds, SECONDS)
@@ -123,62 +114,65 @@ def nano_group(name, plate, seam, wing):
         math_node(tree, 'MULTIPLY', seconds, -1.1))),
         0.84, 1.0, 0.0, 1.0, 'SMOOTHSTEP')
     landing = math_node(tree, 'SUBTRACT', 1.0, grown)
+    return grown, out_of_reach, ring, landing
 
-    index = node(tree, "GeometryNodeInputMaterialIndex").outputs[0]
-    membrane = node(tree, "GeometryNodeDeleteGeometry",
-                    [("Geometry", group_input),
-                     ("Selection", math_node(tree, 'GREATER_THAN', index,
-                                             0.5))],
-                    domain='FACE').outputs[0]
 
-    if wing:
-        points = hexagon_cells(tree, membrane)
-        points = node(tree, "GeometryNodeDeleteGeometry",
-                      [("Geometry", points),
-                       ("Selection", out_of_reach)]).outputs[0]
-        for attribute, value in (("ring", ring), ("landing", landing)):
-            points = node(tree, "GeometryNodeStoreNamedAttribute",
-                          [("Geometry", points), ("Name", attribute),
-                           ("Value", value)], data_type='FLOAT').outputs[0]
-        hexagon = node(tree, "GeometryNodeMeshCircle",
-                       [("Vertices", 6),
-                        ("Radius", PLATE_PITCH / math.sqrt(3))],
-                       fill_type='NGON')
-        hexagon = node(tree, "GeometryNodeTransform",
-                       [("Geometry", hexagon.outputs[0]),
-                        ("Rotation", (0.0, 0.0, math.radians(30)))])
-        up = node(tree, "GeometryNodeInputNamedAttribute", [("Name", "up")],
-                  data_type='FLOAT_VECTOR').outputs["Attribute"]
-        tilt = node(tree, "FunctionNodeAlignRotationToVector",
-                    [("Vector", up)], axis='Z')
-        size = math_node(tree, 'MULTIPLY', grown, PLATE_GAP)
-        plates = node(tree, "GeometryNodeInstanceOnPoints",
-                      [("Points", points), ("Instance", hexagon.outputs[0]),
-                       ("Rotation", tilt.outputs[0]),
-                       ("Scale", node(tree, "ShaderNodeCombineXYZ",
-                                      [("X", size), ("Y", size),
-                                       ("Z", size)]).outputs[0])])
-        cells = node(tree, "GeometryNodeRealizeInstances",
-                     [("Geometry", plates.outputs[0])]).outputs[0]
-    else:
-        cells = node(tree, "GeometryNodeDualMesh", [("Mesh", membrane)])
-        cells = node(tree, "GeometryNodeSplitEdges",
-                     [("Mesh", cells.outputs[0])]).outputs[0]
-        cells = node(tree, "GeometryNodeDeleteGeometry",
-                     [("Geometry", cells), ("Selection", out_of_reach)],
-                     domain='FACE').outputs[0]
-        cells = node(tree, "GeometryNodeScaleElements",
-                     [("Geometry", cells),
-                      ("Scale", math_node(tree, 'MULTIPLY', grown,
-                                          PLATE_GAP))],
-                     domain='FACE').outputs[0]
-        for attribute, value in (("ring", ring), ("landing", landing)):
-            cells = node(tree, "GeometryNodeStoreNamedAttribute",
-                         [("Geometry", cells), ("Name", attribute),
-                          ("Value", value)],
-                         data_type='FLOAT', domain='FACE').outputs[0]
+def wing_cells(tree, membrane, grown, out_of_reach, ring, landing):
+    """Hexagons of the lattice over a wing's membrane, as big as grown."""
+    points = hexagon_cells(tree, membrane)
+    points = node(tree, "GeometryNodeDeleteGeometry",
+                  [("Geometry", points),
+                   ("Selection", out_of_reach)]).outputs[0]
+    for attribute, value in (("ring", ring), ("landing", landing)):
+        points = node(tree, "GeometryNodeStoreNamedAttribute",
+                      [("Geometry", points), ("Name", attribute),
+                       ("Value", value)], data_type='FLOAT').outputs[0]
+    hexagon = node(tree, "GeometryNodeMeshCircle",
+                   [("Vertices", 6),
+                    ("Radius", PLATE_PITCH / math.sqrt(3))],
+                   fill_type='NGON')
+    hexagon = node(tree, "GeometryNodeTransform",
+                   [("Geometry", hexagon.outputs[0]),
+                    ("Rotation", (0.0, 0.0, math.radians(30)))])
+    up = node(tree, "GeometryNodeInputNamedAttribute", [("Name", "up")],
+              data_type='FLOAT_VECTOR').outputs["Attribute"]
+    tilt = node(tree, "FunctionNodeAlignRotationToVector",
+                [("Vector", up)], axis='Z')
+    size = math_node(tree, 'MULTIPLY', grown, PLATE_GAP)
+    plates = node(tree, "GeometryNodeInstanceOnPoints",
+                  [("Points", points), ("Instance", hexagon.outputs[0]),
+                   ("Rotation", tilt.outputs[0]),
+                   ("Scale", node(tree, "ShaderNodeCombineXYZ",
+                                  [("X", size), ("Y", size),
+                                   ("Z", size)]).outputs[0])])
+    return node(tree, "GeometryNodeRealizeInstances",
+                [("Geometry", plates.outputs[0])]).outputs[0]
 
-    # plates fly in along the normal and straddle the membrane once landed
+
+def dual_cells(tree, membrane, grown, out_of_reach, ring, landing):
+    """The cells of the membrane's dual mesh, as big as grown."""
+    cells = node(tree, "GeometryNodeDualMesh", [("Mesh", membrane)])
+    cells = node(tree, "GeometryNodeSplitEdges",
+                 [("Mesh", cells.outputs[0])]).outputs[0]
+    cells = node(tree, "GeometryNodeDeleteGeometry",
+                 [("Geometry", cells), ("Selection", out_of_reach)],
+                 domain='FACE').outputs[0]
+    cells = node(tree, "GeometryNodeScaleElements",
+                 [("Geometry", cells),
+                  ("Scale", math_node(tree, 'MULTIPLY', grown,
+                                      PLATE_GAP))],
+                 domain='FACE').outputs[0]
+    for attribute, value in (("ring", ring), ("landing", landing)):
+        cells = node(tree, "GeometryNodeStoreNamedAttribute",
+                     [("Geometry", cells), ("Name", attribute),
+                      ("Value", value)],
+                     data_type='FLOAT', domain='FACE').outputs[0]
+    return cells
+
+
+def extruded_plates(tree, cells, grown, plate, seam):
+    """Plates of the cells that fly in along the normal and straddle the
+    membrane once landed, in the plate material with seam sides."""
     thickness = math_node(tree, 'MULTIPLY', grown, PLATE_THICKNESS)
     lift = math_node(tree, 'SUBTRACT',
                      map_range(tree, grown, 0.0, 1.0, 0.25, 0.0),
@@ -194,13 +188,38 @@ def nano_group(name, plate, seam, wing):
                   mode='FACES')
     armored = node(tree, "GeometryNodeSetMaterial",
                    [("Geometry", plates.outputs["Mesh"]), ("Material", plate)])
-    armored = node(tree, "GeometryNodeSetMaterial",
-                   [("Geometry", armored.outputs[0]),
-                    ("Selection", plates.outputs["Side"]),
-                    ("Material", seam)])
+    return node(tree, "GeometryNodeSetMaterial",
+                [("Geometry", armored.outputs[0]),
+                 ("Selection", plates.outputs["Side"]),
+                 ("Material", seam)]).outputs[0]
+
+
+def nano_group(name, plate, seam, wing):
+    """Geometry Nodes: armor plates over the faces of material 0 that grow
+    out of the object's origin and fall back, once every SECONDS. A wing is
+    covered by a hexagonal lattice, anything else by the cells of its dual
+    mesh."""
+    tree = bpy.data.node_groups.new(name, "GeometryNodeTree")
+    tree.interface.new_socket("Geometry", in_out='INPUT',
+                              socket_type='NodeSocketGeometry')
+    tree.interface.new_socket("Geometry", in_out='OUTPUT',
+                              socket_type='NodeSocketGeometry')
+    group_input = tree.nodes.new("NodeGroupInput").outputs[0]
+    group_output = tree.nodes.new("NodeGroupOutput").inputs[0]
+
+    grown, out_of_reach, ring, landing = suit_reach(tree)
+    index = node(tree, "GeometryNodeInputMaterialIndex").outputs[0]
+    membrane = node(tree, "GeometryNodeDeleteGeometry",
+                    [("Geometry", group_input),
+                     ("Selection", math_node(tree, 'GREATER_THAN', index,
+                                             0.5))],
+                    domain='FACE').outputs[0]
+    cells = (wing_cells if wing else dual_cells)(
+        tree, membrane, grown, out_of_reach, ring, landing)
+    armored = extruded_plates(tree, cells, grown, plate, seam)
 
     joined = node(tree, "GeometryNodeJoinGeometry")
-    tree.links.new(armored.outputs[0], joined.inputs[0])
+    tree.links.new(armored, joined.inputs[0])
     tree.links.new(group_input, joined.inputs[0])
     tree.links.new(joined.outputs[0], group_output)
     return tree
