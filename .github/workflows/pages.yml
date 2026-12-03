@@ -2,7 +2,7 @@ name: Pages
 run-name: Pages by @${{ github.actor }}
 
 # Publish the 3D gallery: every project's GLB in a viewer next to its GIF.
-# It is skipped until Pages is turned on in the settings of the repository
+# It is skipped when Pages is turned off in the settings of the repository
 # (Settings > Pages > Source: GitHub Actions).
 
 on:

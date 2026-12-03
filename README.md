@@ -16,6 +16,9 @@ in all.
 
 ![cyberpunk-butterfly00: a neon butterfly flying over a synthwave grid](gallery/cyberpunk-butterfly00.gif)
 
+See every scene in 3D, to orbit and zoom, in the
+[3D gallery](https://aljazmc.github.io/blender-scripts/).
+
 ## Features
 
 - **Scenes from code.** A project builds its whole scene, from meshes and
@@ -373,9 +376,9 @@ writes):
 | only `chore:`, `docs:`, `ci:`, `refactor:`, `test:`... | no release |
 
 The first version is `v0.1.0`. [pages.yml](.github/workflows/pages.yml)
-publishes a page that shows the GLB of every project in 3D, once Pages is
-turned on in the settings of the repository (Settings > Pages > Source:
-GitHub Actions).
+publishes the [3D gallery](https://aljazmc.github.io/blender-scripts/), a
+page that shows the GLB of every project in 3D, on every push to `main`
+(Pages is set to Settings > Pages > Source: GitHub Actions).
 
 ## License
 
