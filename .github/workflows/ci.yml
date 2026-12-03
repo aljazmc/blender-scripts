@@ -24,7 +24,7 @@ jobs:
       # and with aljazmc/actions-alpine and -debian for
       # self-hosted testing with act
       - run: shellcheck --version
-      - run: shellcheck project.sh tests/sh/*.sh tests/draft/blender .github/*.sh
+      - run: shellcheck project.sh tests/sh/*.sh tests/sh/fake/* tests/draft/blender .github/*.sh
 
   lint-ruff:
     runs-on: ubuntu-latest

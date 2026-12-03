@@ -15,7 +15,7 @@ rm -f bin/python3
 touch scripts/common.py
 
 parses() {
-    python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$1"
+    python3 -m ast "$1" > /dev/null
 }
 
 # expect_rejected <name> <part of the message>

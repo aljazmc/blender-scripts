@@ -1,0 +1,8 @@
+#!/bin/bash
+#
+# Stand-in for blender in the sandbox of tests/sh/lib.sh: writes each call to
+# calls.log, after PREVIEW if it is set, and exits with $BLENDER_EXIT
+# (default 0).
+
+echo "${PREVIEW:+PREVIEW=$PREVIEW }blender $*" >> calls.log
+exit "${BLENDER_EXIT:-0}"

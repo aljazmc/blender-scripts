@@ -11,8 +11,9 @@ failures=0
 # a preview only where a test asks for it
 unset PREVIEW
 
-# Make a sandbox and cd into it. The stand-in blender writes each call to
-# calls.log, after PREVIEW if it is set, and exits with $BLENDER_EXIT (default 0).
+# Make a sandbox and cd into it. The stand-in blender (fake/blender) writes
+# each call to calls.log, after PREVIEW if it is set, and exits with
+# $BLENDER_EXIT (default 0).
 sandbox() {
 
     SANDBOX=$(mktemp -d)
@@ -25,14 +26,11 @@ sandbox() {
         mkdir -p "scripts/$project"
         touch "scripts/$project/${project##*-}.py"
     done
+    # what project.sh new runs
+    cp "$ROOT/scripts/name_taken.py" "$ROOT/scripts/template.py" scripts/
 
-    mkdir bin
-    cat > bin/blender <<'EOF'
-#!/bin/bash
-echo "${PREVIEW:+PREVIEW=$PREVIEW }blender $*" >> calls.log
-exit "${BLENDER_EXIT:-0}"
-EOF
-    printf '#!/bin/bash\nexit 0\n' > bin/ffmpeg
+    # the stand-ins for blender and ffmpeg
+    cp -r "$ROOT/tests/sh/fake" bin
     chmod +x bin/*
     PATH="$SANDBOX/bin:$PATH"
     : > calls.log

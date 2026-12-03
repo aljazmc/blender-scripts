@@ -91,7 +91,7 @@ is_blend() {
 # a glTF is JSON with meshes, whose .bin exists
 is_gltf() {
 
-    python3 -c 'import json, sys; sys.exit(not json.load(open(sys.argv[1]))["meshes"])' "$1" &&
+    python3 "$ROOT/tests/py/gltf_has_meshes.py" "$1" &&
         [ -s "${1%.gltf}.bin" ]
 
 }

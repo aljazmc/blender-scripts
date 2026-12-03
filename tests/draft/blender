@@ -2,8 +2,9 @@
 #
 # Stand-in for blender that runs the real one in draft: after a project is
 # built, its scene is cut to 10% resolution and FRAMES frames (default 2), so
-# an export takes seconds without a GPU. Exporters that set their own size
-# keep the percentage; dv stays at 100% because DV has one picture size only.
+# an export takes seconds without a GPU (see draft.py). Exporters that set
+# their own size keep the percentage; dv stays at 100% because DV has one
+# picture size only.
 #
 # Put this folder first on the PATH: PATH="$PWD/tests/draft:$PATH" ./project.sh ...
 
@@ -21,25 +22,5 @@ for argument in "$@"; do
 done
 [ -z "$exporter" ] && exec blender "$@"
 
-# shellcheck disable=SC2016
-draft='
-import os, sys
-sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.abspath(os.path.dirname(os.environ["DRAFT_EXPORTER"])))
-import bpy, common
-build = common.load_project
-
-def load_project(target):
-    output = build(target)
-    scene = bpy.context.scene
-    dv = os.environ["DRAFT_EXPORTER"].endswith("exportdv.py")
-    scene.render.resolution_percentage = 100 if dv else 10
-    if os.environ["DRAFT_EXPORTER"].endswith("exportpng.py"):
-        return output  # its frame is the middle of the whole animation
-    scene.frame_end = min(scene.frame_end, scene.frame_start + int(os.environ.get("FRAMES", "2")) - 1)
-    return output
-
-common.load_project = load_project
-'
-# Blender runs its arguments in order, so the draft comes first
-DRAFT_EXPORTER=$exporter exec blender --python-exit-code 1 --python-expr "$draft" "$@"
+# Blender runs its arguments in order, so the draft (draft.py) comes first
+DRAFT_EXPORTER=$exporter exec blender --python-exit-code 1 --python "$here/draft.py" "$@"

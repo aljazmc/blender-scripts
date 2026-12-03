@@ -106,6 +106,23 @@ def probe(project, code, timeout=900):
     return json.loads(lines[-1][len("RESULT "):])
 
 
+_probed = {}
+
+
+def probed(project, code):
+    """probe(project, code), once per test run: the tests that check the same
+    measurements share them. A build that failed fails again, unbuilt."""
+    key = (project, code)
+    if key not in _probed:
+        try:
+            _probed[key] = probe(project, code)
+        except AssertionError as error:
+            _probed[key] = error
+    if isinstance(_probed[key], AssertionError):
+        raise _probed[key]
+    return _probed[key]
+
+
 def skip_reason():
     if not BLENDER:
         return "needs blender on the PATH"

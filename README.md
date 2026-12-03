@@ -180,8 +180,8 @@ must be a valid Python name. A project may import the modules of other
 projects: `scripts/common.py` puts every project folder on `sys.path`.
 
 `./project.sh new example-shape00` starts a project: it makes
-`scripts/example-shape00/` with a minimal `shape00.py` that
-builds right away
+`scripts/example-shape00/` with a minimal `shape00.py`, copied from
+`scripts/template.py`, that builds right away
 (a lit, swaying monkey head with a camera), to be changed into the real thing.
 
 `cyberpunk-butterfly00` is a ten second, 30 fps flight of a neon butterfly
@@ -272,37 +272,42 @@ so they render nothing and never touch `build/` or `blend/`:
   makes previews again and skips the formats without one, reports a failed export with exit code 1 and stops when `blender` or
   `ffmpeg` is missing.
 
-The Python tests run on plain Python. `tests/py/test_common.py` needs
-nothing else; the others build every project in Blender in the background,
-from its factory startup file, and are skipped when `blender` is not on the
-`PATH`. Each builds the scene, measures it inside Blender and checks the
-measurements outside it (see `tests/py/blender.py`); together they take
-seconds per project:
+The Python tests run on plain Python, one test a file in `tests/py/tests/`;
+run one with e.g. `python3 -m unittest discover tests/py -p test_nothing_flips.py`.
+The tests of `scripts/common.py` need nothing else; the others build every
+project in Blender in the background, from its factory startup file, and are
+skipped when `blender` is not on the `PATH`. A probe builds the scene,
+measures it inside Blender and the tests check the measurements outside it
+(see `tests/py/blender.py`). The tests that check the same measurements share
+one probe of each project per run (`tests/py/probe_*.py`), so together they
+take seconds per project, and a project that fails to build fails on its own:
 
-- `tests/py/test_common.py` checks that `load_project()` stops with a message
-  when the project is missing or unknown, and what it sets for a preview.
-- `tests/py/test_scene.py` checks the scene: a camera, the EEVEE renderer at
-  1920×1080, a common frame rate, valid meshes without NaN coordinates, a
-  material on every mesh, shaders and a world connected to their outputs (an
-  unconnected output renders black), no missing image files (they render
-  magenta), no objects outside the scene (they are neither rendered nor
-  exported), and the same scene on every build.
-- `tests/py/test_animation.py` steps through every frame: keyframes stay in
+- `scripts/common.py`: `load_project()` stops with a message when the project
+  is missing or unknown (`test_exits_with_a_message_on_a_bad_project.py`), and
+  sets up a preview only when asked (`test_preview_*.py`,
+  `test_without_preview_*.py`).
+- The scene (`probe_scene.py`): a camera and the EEVEE renderer, 1920×1080 at
+  a common frame rate, valid meshes without NaN coordinates, a material on
+  every mesh, shaders and a world connected to their outputs (an unconnected
+  output renders black), no missing image files (they render magenta), no
+  objects outside the scene (they are neither rendered nor exported), and the
+  same scene on every build.
+- The animation (`probe_animation.py`), through every frame: keyframes stay in
   the frame range, nothing jumps (a step much longer than the usual ones),
   the camera never turns more than 15° from one frame to the next, and the
   subject (what is animated, apart from the camera and lights) stays in
   front of the camera, with its centre inside the picture and big enough to
   see.
-- `tests/py/test_render.py` renders five frames across the animation at
-  160×90 and checks the pixels: neither black nor washed out, few blown-out
-  pixels, enough contrast, frames that differ from each other, and a subject
-  that shows: hiding it must change the picture.
+- The renders (`probe_render.py`) of five frames across the animation at
+  160×90: neither black nor washed out, few blown-out pixels, enough
+  contrast, frames that differ from each other, and a subject that shows:
+  hiding it must change the picture.
 
 Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/*.sh tests/draft/blender .github/*.sh
+shellcheck project.sh tests/sh/*.sh tests/sh/fake/* tests/draft/blender .github/*.sh
 ruff check .
 ```
 
