@@ -4,7 +4,8 @@
 # with the real Blender in draft (see tests/draft/blender), in a temporary
 # copy of the scripts, and checks every output by what is inside it: images
 # and videos decode to the expected size (and images to their own codec) with
-# ffprobe, and 3D files start with their format's signature. Every format needs
+# ffprobe, 3D files start with their format's signature, and glTF and GLB
+# show their scene in any viewer (tests/py/gltf_shows.py). Every format needs
 # a check of its own here, so a new format can't go untested.
 #
 # Needs blender, ffmpeg and ffprobe. It renders, so it is not one of the
@@ -88,11 +89,10 @@ is_blend() {
 
 }
 
-# a glTF is JSON with meshes, whose .bin exists
+# a glTF is JSON whose .bin exists; both show their scene in any viewer
 is_gltf() {
 
-    python3 "$ROOT/tests/py/gltf_has_meshes.py" "$1" &&
-        [ -s "${1%.gltf}.bin" ]
+    [ -s "${1%.gltf}.bin" ] && python3 "$ROOT/tests/py/gltf_shows.py" "$1"
 
 }
 
@@ -123,7 +123,7 @@ valid() {
         dv) picture "$2" 720x576 && [ "$(frames "$2")" -gt 1 ] ;;
         mp4 | mkv | webm | mov | avi | ogv | flv | mpg | vob)
             picture "$2" 192x108 && [ "$(frames "$2")" -gt 1 ] ;;
-        glb) starts "$2" glTF ;;
+        glb) starts "$2" glTF && python3 "$ROOT/tests/py/gltf_shows.py" "$2" ;;
         gltf) is_gltf "$2" ;;
         fbx) starts "$2" "Kaydara FBX Binary" && grep -aq AnimationCurve "$2" ;;
         obj) is_obj "$2" ;;

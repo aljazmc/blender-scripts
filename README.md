@@ -65,8 +65,10 @@ The GLB of the flight, with its animation and camera, is
 `build/cyberpunk-butterfly00.glb` after the command above, and is attached to
 every [release](https://github.com/aljazmc/blender-scripts/releases). Open it
 in any glTF viewer, such as the
-[glTF Viewer](https://gltf-viewer.donmccurdy.com/) in the browser. The bloom
-shows only in Blender's own renders.
+[glTF Viewer](https://gltf-viewer.donmccurdy.com/) in the browser, or see
+them all in the [3D gallery](https://aljazmc.github.io/blender-scripts/).
+Its colours are unlit, as bright as in the renders under any light; the
+bloom, fog and other effects of light show only in Blender's own renders.
 
 ## Requirements
 
@@ -144,6 +146,13 @@ with `PREVIEW=1` it removes only the preview.
   it and include the camera. `obj`, `ply` and `stl` hold only the geometry
   of the first frame. `gltf` writes `build/<project>.bin` next to it and
   `obj` writes `build/<project>.mtl`.
+- **`glb` and `gltf`** are made to show in any glTF viewer, as glTF has no
+  shader nodes ([scripts/gltf_ready.py](scripts/gltf_ready.py)): the colours
+  of every mesh are baked into its vertices with Cycles and its materials
+  made unlit, the animation is one, and what glTF can't animate, such as
+  Geometry Nodes, curves and text, is frozen as it looks in the still
+  (`png`), the middle frame. Fog and other volumes are left out. Baking adds
+  a minute or so.
 - **`blend`** saves the generated scene, to open and edit it in Blender.
 
 ## How it works
@@ -168,7 +177,8 @@ project.sh ──> blender -b -P scripts/export<format>.py -- <project>
 - `scripts/common.py` imports the project, calls its function to build the
   scene in Blender's empty startup file and returns the output path.
 - Each `scripts/export<format>.py` sets the render settings or calls the
-  exporter for one format.
+  exporter for one format; `exportglb.py` and `exportgltf.py` first make the
+  scene fit glTF with `scripts/gltf_ready.py`.
 
 ## Projects
 
@@ -184,6 +194,12 @@ scripts/cyberpunk-butterfly00/
 The last part of the folder name is the module and function name, so it
 must be a valid Python name. A project may import the modules of other
 projects: `scripts/common.py` puts every project folder on `sys.path`.
+
+A project may also define `gltf_ready(scene)`, which the glTF exports call
+before they bake, to swap what glTF can't show for what it can:
+`butterfly00` swaps its grid, a shader 1,800 m wide, for real lines around
+the flight, brings the sun closer at the same size and stores the view of
+the 3D gallery in `scene["gallery_view"]`.
 
 `./project.sh new example-shape00` starts a project: it makes
 `scripts/example-shape00/` with a minimal `shape00.py`, copied from

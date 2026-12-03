@@ -22,6 +22,7 @@ WING_BEND = 0.35  # tip height (m) per square meter of span at full bend
 SUN_DISTANCE = 300
 SUN_RADIUS = 40
 GRID_CELL = 4.0
+GLTF_GRID = 40.0  # half the size of the grid of the glTF exports (m)
 
 
 def to_3d(point, z=0.0):
@@ -458,6 +459,68 @@ def add_ground():
     mesh.from_pydata([(-size, -size, 0), (size, -size, 0), (size, size, 0),
                       (-size, size, 0)], [], [(0, 1, 2, 3)])
     return new_object("Ground", mesh, material=ground_material())
+
+
+def fading_grid_material():
+    """Magenta that fades into the floor towards the edge of GLTF_GRID."""
+    material, tree = new_material("Grid")
+    coordinates = node(tree, "ShaderNodeTexCoord")
+    distance = node(tree, "ShaderNodeVectorMath",
+                    [(0, coordinates.outputs["Object"])],
+                    operation='LENGTH').outputs["Value"]
+    surface = mix_color(tree, map_range(tree, distance, GLTF_GRID / 3,
+                                        GLTF_GRID),
+                        color("#ff00ff"), color("#12002a"))
+    shader = node(tree, "ShaderNodeEmission", [("Color", surface)])
+    output = node(tree, "ShaderNodeOutputMaterial")
+    tree.links.new(shader.outputs[0], output.inputs["Surface"])
+    return material
+
+
+def grid_lines(half_size, cell, width):
+    """Lines along X and Y every cell, as flat strips cut at every crossing,
+    so a colour baked into the vertices can change along them."""
+    bm = bmesh.new()
+    steps = round(half_size / cell)
+    for axis in (0, 1):
+        for line in range(-steps, steps + 1):
+            for step in range(-steps, steps):
+                corners = []
+                for along, side in ((step, -1), (step + 1, -1),
+                                    (step + 1, 1), (step, 1)):
+                    point = [0.0, 0.0, 0.0]
+                    point[axis] = along * cell
+                    point[1 - axis] = line * cell + side * width / 2
+                    corners.append(bm.verts.new(point))
+                bm.faces.new(corners)
+    mesh = bpy.data.meshes.new("Grid")
+    bm.to_mesh(mesh)
+    bm.free()
+    return mesh
+
+
+def gltf_ready(scene):
+    """For the glTF exports (see scripts/gltf_ready.py): the grid of the
+    ground is a shader that glTF can't carry, over a floor 1,800 m wide that
+    a viewer would frame whole. Swap it for real lines around the flight on
+    a floor of the same size, bring the sun as close at the same apparent
+    size, and tell the 3D gallery where to look."""
+    ground = scene.objects["Ground"]
+    ground.data.materials[0] = emission_material("Floor", color("#020008"),
+                                                 1.0)
+    for vertex in ground.data.vertices:
+        vertex.co.xy = [GLTF_GRID if c > 0 else -GLTF_GRID for c in vertex.co.xy]
+    grid = new_object("Grid", grid_lines(GLTF_GRID, GRID_CELL, 0.06),
+                      material=fading_grid_material())
+    grid.location.z = 0.01
+
+    sun = scene.objects["Sun"]
+    sun.scale *= GLTF_GRID / SUN_DISTANCE
+    sun.location *= GLTF_GRID / SUN_DISTANCE
+
+    # glTF is Y-up: Blender's (x, y, z) is glTF's (x, z, -y)
+    scene["gallery_view"] = {"target": "0m 3m 0m",
+                             "orbit": "0deg 72deg 22m"}
 
 
 def add_light(name, kind, rotation, energy, light_color):

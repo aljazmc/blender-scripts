@@ -6,7 +6,9 @@ there is one. Run from the root of the repository, after
     python3 .github/gallery_page.py site
 """
 import html
+import json
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -33,17 +35,30 @@ PAGE = """<!doctype html>
 <h1>blender-scripts</h1>
 <p>The GLB exports of the scenes of
 <a href="https://github.com/aljazmc/blender-scripts">blender-scripts</a>,
-built in CI. Drag to orbit, scroll to zoom. GLB keeps the geometry and the
-animation; shader effects such as bloom show only in Blender's own renders.</p>
+built in CI. Drag to orbit, scroll to zoom. GLB keeps the geometry, the
+animation and the colours, unlit; effects such as bloom, fog and the
+compositor show only in Blender's own renders.</p>
 {projects}
 </body>
 </html>
 """
 
 PROJECT = """<h2>{name}</h2>
-<model-viewer src="{name}.glb" alt="{name} in 3D" camera-controls autoplay></model-viewer>
+<model-viewer src="{name}.glb" alt="{name} in 3D" camera-controls autoplay{view}></model-viewer>
 <p><a href="{name}.glb" download>{name}.glb</a></p>
 """
+
+
+def view(model):
+    """The model-viewer attributes of the view the scene asks for, in the
+    extras of its glTF scene (see scripts/gltf_ready.py), if any."""
+    data = model.read_bytes()
+    length = struct.unpack_from("<I", data, 12)[0]  # the JSON chunk comes first
+    gltf = json.loads(data[20:20 + length])
+    asked = gltf["scenes"][gltf.get("scene", 0)].get("extras", {}).get(
+        "gallery_view", {})
+    return "".join(f' camera-{key}="{html.escape(asked[key])}"'
+                   for key in ("target", "orbit") if key in asked)
 
 
 def main(target):
@@ -56,7 +71,7 @@ def main(target):
     for model in models:
         name = html.escape(model.stem)
         shutil.copy(model, site)
-        part = PROJECT.format(name=name)
+        part = PROJECT.format(name=name, view=view(model))
         gif = Path("gallery", model.stem + ".gif")
         if gif.exists():
             shutil.copy(gif, site)
