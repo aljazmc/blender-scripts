@@ -63,17 +63,39 @@ jobs:
       - uses: ./.github/actions/setup-blender
       - run: python3 -m unittest discover tests/py
 
+  projects:
+    # the projects that test-exports exports, one job each
+    runs-on: ubuntu-26.04
+    outputs:
+      projects: ${{ steps.list.outputs.projects }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          show-progress: false
+      - id: list
+        run: echo "projects=$(.github/projects.sh)" >> "$GITHUB_OUTPUT"
+
   test-exports:
-    # exports every format of every project in draft and checks the files
+    # exports every format of a project in draft and checks the files; a
+    # job a project, as all of them take longer than a job may
+    needs: projects
     runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-26.04' }}
-    timeout-minutes: 60
+    timeout-minutes: 30
+    name: test-exports (${{ matrix.project }})
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.projects.outputs.projects) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           show-progress: false
       - uses: ./.github/actions/setup-blender
-      - run: bash tests/sh/exports.sh
+      - env:
+          PROJECT: ${{ matrix.project }}
+        run: bash tests/sh/exports.sh "$PROJECT"
 
   test-readme:
     # runs the commands of README.md as a reader would (see
