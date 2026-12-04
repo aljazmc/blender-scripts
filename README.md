@@ -265,8 +265,9 @@ machine with a GPU, or check the scene with `png` first.
 ## Tests
 
 ```sh
-for test in tests/sh/test_*.sh; do bash "$test"; done   # project.sh
-python3 -m unittest discover tests/py                   # the scripts and the scenes
+for test in $(find tests/sh -name 'test_*.sh'); do bash "$test"; done   # project.sh
+python3 -m unittest discover tests/py   # the scripts and the scenes
+.github/test_per_fix.sh                 # every fix since 4 December 2026 has a test
 ```
 
 The tests are split by language: `tests/sh/` tests `project.sh` with bash,
@@ -293,6 +294,10 @@ so they render nothing and never touch `build/` or `blend/`:
   after `--`, for one project and for `all`; that it skips existing outputs,
   makes previews again and skips the formats without one, reports a failed export with exit code 1 and stops when `blender` or
   `ffmpeg` is missing.
+- `tests/sh/github/test_per_fix/` checks `.github/test_per_fix.sh`, which CI
+  runs: every `fix:` commit since 4 December 2026 changes a file under
+  `tests/`, the test that failed before the fix. One test a file, in a
+  throwaway git repository (`tests/sh/helpers/history.sh`).
 
 The Python tests run on plain Python, one test a file in `tests/py/tests/`;
 run one with e.g. `python3 -m unittest discover tests/py -p test_nothing_flips.py`.
@@ -324,12 +329,30 @@ take seconds per project, and a project that fails to build fails on its own:
   160×90: neither black nor washed out, few blown-out pixels, enough
   contrast, frames that differ from each other, and a subject that shows:
   hiding it must change the picture.
+- What `project.sh new` builds on (`tests/py/tests/new/`): the names
+  `scripts/name_taken.py` refuses (a keyword, a module of Python or of
+  `scripts/`) and lets pass (a free name, a folder without `__init__.py`),
+  run in the test's own process (`name_taken.py`) so coverage counts them,
+  and `test_the_template_builds_an_animated_scene`, which builds
+  `scripts/template.py` in Blender and checks its settings and its sway.
+- `scripts/gltf_ready.py` (`tests/py/tests/gltf/`): after it, the scene of
+  `cyberpunk-butterfly00` has no curve, text or modifier left, and every
+  mesh shows its baked colours unlit.
+
+`.github/coverage.sh` runs the Python tests under
+[coverage.py](https://coverage.readthedocs.io/) (`python3-coverage`), in
+Blender's Python too: `tests/py/blender.py` starts it in every Blender it
+runs, and Blender imports it from the folder of the `python3` that runs the
+tests. CI writes the coverage of `scripts/` into the job summary of
+`test-python`. The exporters and `saveblend.py` are left out (see
+`.coveragerc`): `exports.sh` runs every one of them.
 
 Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/*.sh tests/sh/fake/* tests/draft/blender .github/*.sh .github/actions/*/*.sh
+shellcheck project.sh tests/sh/fake/* tests/draft/blender .github/*.sh .github/actions/*/*.sh
+find tests/sh -name '*.sh' -print0 | xargs -0 shellcheck -x
 ruff check .
 ```
 
