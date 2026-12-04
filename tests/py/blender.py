@@ -28,6 +28,11 @@ def projects():
 
 PRELUDE = '''
 import json, math, os, sys, tempfile
+# under .github/coverage.sh, measure the scripts in this Blender too
+if os.environ.get("COVERAGE_PROCESS_START"):
+    sys.path.append(os.environ["COVERAGE_PACKAGES"])
+    import coverage
+    coverage.process_startup()
 sys.path.insert(0, SCRIPTS_DIR)
 import bpy
 from mathutils import Vector
@@ -35,7 +40,9 @@ from bpy_extras.object_utils import world_to_camera_view
 from common import load_project
 
 TMP = tempfile.mkdtemp()
-load_project(TMP)
+# without a project, the probe builds a scene of its own
+if sys.argv[-1] != "--":
+    load_project(TMP)
 scene = bpy.context.scene
 # as the exporters see it: matrix_world is stale until the scene updates
 bpy.context.view_layer.update()
@@ -90,18 +97,19 @@ def emit(result):
 
 def probe(project, code, timeout=900):
     """Build the project in Blender, run the probe code and return what it
-    passed to emit()."""
+    passed to emit(). With project None, the code runs in Blender's factory
+    scene."""
     script = (PRELUDE.replace("SCRIPTS_DIR", repr(str(SCRIPTS))) + "\n" + code
               + "\nimport shutil\nshutil.rmtree(TMP)\n")
     result = subprocess.run(
         [BLENDER, "-b", "--factory-startup", "--python-exit-code", "1",
-         "--python-expr", script, "--", project],
+         "--python-expr", script, "--"] + ([project] if project else []),
         capture_output=True, text=True, timeout=timeout, cwd=ROOT, check=False,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PREVIEW": ""},
     )
     lines = [line for line in result.stdout.splitlines() if line.startswith("RESULT ")]
     if result.returncode != 0 or not lines:
-        raise AssertionError(f"Blender failed on {project} (exit {result.returncode}):\n"
+        raise AssertionError(f"Blender failed on {project or 'its own scene'} (exit {result.returncode}):\n"
                              + (result.stdout + result.stderr)[-3000:])
     return json.loads(lines[-1][len("RESULT "):])
 
