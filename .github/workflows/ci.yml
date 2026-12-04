@@ -25,7 +25,8 @@ jobs:
       # and with aljazmc/actions-debian for
       # self-hosted testing with act
       - run: shellcheck --version
-      - run: shellcheck project.sh tests/sh/*.sh tests/sh/fake/* tests/draft/blender .github/*.sh .github/actions/*/*.sh
+      - run: shellcheck project.sh tests/sh/fake/* tests/draft/blender .github/*.sh .github/actions/*/*.sh
+      - run: find tests/sh -name '*.sh' -print0 | xargs -0 shellcheck -x
 
   lint-ruff:
     runs-on: ubuntu-26.04
@@ -48,11 +49,14 @@ jobs:
           show-progress: false
       - run: |
           status=0
-          for test in tests/sh/test_*.sh; do bash "$test" || status=1; done
+          git config --global user.name CI
+          git config --global user.email ci@localhost
+          for test in $(find tests/sh -name 'test_*.sh' | sort); do bash "$test" || status=1; done
           exit "$status"
 
   test-python:
-    # builds, animates and renders every scene in Blender
+    # builds, animates and renders every scene in Blender, under coverage.py,
+    # with the coverage of scripts/ in the job summary
     runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-26.04' }}
     timeout-minutes: 30
     steps:
@@ -61,7 +65,13 @@ jobs:
           fetch-depth: 1
           show-progress: false
       - uses: ./.github/actions/setup-blender
-      - run: python3 -m unittest discover tests/py
+      - name: Install coverage.py
+        run: |
+          as_root=sudo
+          if [ "$(id -u)" -eq 0 ]; then as_root=; fi
+          ${as_root:+"$as_root"} apt-get update
+          ${as_root:+"$as_root"} apt-get install -y --no-install-recommends python3-coverage
+      - run: .github/coverage.sh
 
   projects:
     # the projects that test-exports exports, one job each
@@ -116,3 +126,14 @@ jobs:
       - if: ${{ env.ACT }}
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends git
       - run: PATH="$PWD/tests/draft:$PATH" python3 tests/py/readme_commands.py
+
+  # every fix since 4 December 2026 changes a test, see .github/test_per_fix.sh
+  fixes:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          show-progress: false
+      - run: .github/test_per_fix.sh

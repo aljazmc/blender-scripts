@@ -1,0 +1,15 @@
+# coverage of the scripts by the Python tests (see .github/coverage.sh), in
+# Blender's Python too: tests/py/blender.py starts coverage in every Blender it
+# runs when COVERAGE_PROCESS_START names this file.
+[run]
+parallel = True
+source = scripts
+relative_files = True
+# project.sh hands the exporters and saveblend.py to Blender, which the
+# Python tests don't: tests/sh/exports.sh runs every one and checks its files
+omit =
+    scripts/export*.py
+    scripts/saveblend.py
+
+[report]
+skip_empty = True
