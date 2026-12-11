@@ -74,7 +74,7 @@ bloom, fog and other effects of light show only in Blender's own renders.
 
 | Requirement | Notes |
 | --- | --- |
-| Blender | any 5.2 release, as `blender` on the `PATH`; the scenes use the EEVEE renderer. CI tests 5.2.5 (blender.org) on GitHub and 5.2.3 (Debian forky) locally with act |
+| Blender | any 5.2 release, as `blender` on the `PATH`; the scenes use the EEVEE renderer. CI uses 5.2.5 (blender.org) on GitHub and 5.2.3 (Debian forky) locally with act |
 | NumPy | for `fbx`, `glb` and `gltf`; Blender from blender.org includes it, distribution packages may not |
 | FFmpeg | `ffmpeg` on the `PATH`; makes the `gif`, `webp` and `avif`, but `project.sh` checks for it on every run |
 
@@ -82,7 +82,6 @@ On Ubuntu 26.04, whose own `blender` package is 5.0, take Blender from
 [blender.org](https://www.blender.org/download/), as CI does (see
 [.github/actions/setup-blender](.github/actions/setup-blender/install.sh)):
 
-<!-- readme: skip -->
 ```sh
 sudo apt install ffmpeg libegl1 libgl1 libgl1-mesa-dri libxi6 libxkbcommon0 libxrender1 libxxf86vm1
 curl -fLO https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
@@ -93,9 +92,7 @@ sudo ln -sf /opt/blender/blender /usr/local/bin/blender
 
 ## Usage
 
-<!-- readme: skip -->
 ```sh
-./project.sh new <project>             # make a project from a template
 ./project.sh <project> <format>        # build one format
 ./project.sh <project> all             # build every format
 ./project.sh all <format>              # build every project
@@ -147,7 +144,7 @@ with `PREVIEW=1` it removes only the preview.
   of the first frame. `gltf` writes `build/<project>.bin` next to it and
   `obj` writes `build/<project>.mtl`.
 - **`glb` and `gltf`** are made to show in any glTF viewer, as glTF has no
-  shader nodes ([scripts/gltf_ready.py](scripts/gltf_ready.py)): the colours
+  shader nodes ([scripts/exportglb.py](scripts/exportglb.py)): the colours
   of every mesh are baked into its vertices with Cycles and its materials
   made unlit, the animation is one, and what glTF can't animate, such as
   Geometry Nodes, curves and text, is frozen as it looks in the still
@@ -159,13 +156,10 @@ with `PREVIEW=1` it removes only the preview.
 
 ```
 project.sh ──> blender -b -P scripts/export<format>.py -- <project>
-                                    │
+                                    │ runs the project's script
                                     ▼
-                             scripts/common.py
-                                    │ load_project()
-                                    ▼
-           scripts/<project>/<name>.py: <name>() builds the scene
-                                    │
+      scripts/<project>/<name>.py: load_project() builds the scene
+                                    │ and returns the output path
                                     ▼
                 bpy.ops.render.render() or a bpy.ops exporter
 ```
@@ -174,37 +168,38 @@ project.sh ──> blender -b -P scripts/export<format>.py -- <project>
   (`-b`) with `scripts/export<format>.py` (or `scripts/saveblend.py`),
   passing the project after `--`. `--python-exit-code 1` makes a failing
   script fail the build.
-- `scripts/common.py` imports the project, calls its function to build the
-  scene in Blender's empty startup file and returns the output path.
-- Each `scripts/export<format>.py` sets the render settings or calls the
-  exporter for one format; `exportglb.py` and `exportgltf.py` first make the
-  scene fit glTF with `scripts/gltf_ready.py`.
+- Each `scripts/export<format>.py` finds the project's script, runs it with
+  `runpy` and calls its `load_project()`, which builds the scene in
+  Blender's empty startup file and returns the output path; then it sets the
+  render settings or calls the exporter for one format. `exportglb.py` and
+  `exportgltf.py` first make the scene fit glTF, with the project's own
+  `gltf_ready(scene)` first, if it has one.
+- Every script stands on its own: the exporters share no module, and every
+  project's script holds its whole scene, with nothing imported from
+  another project.
 
 ## Projects
 
-A project is a folder `scripts/<theme>-<name>/` holding `<name>.py` with a
-function `<name>()`, which builds the whole scene (objects, materials,
-lights, camera, world and animation) from code:
+A project is a folder `scripts/<theme>-<name>/` holding one self-contained
+script, `<name>.py`. Its function `<name>()` builds the whole scene (objects,
+materials, lights, camera, world and animation) from code, and its
+`load_project(target)` builds it for the exporters, sets up a preview with
+`PREVIEW=1` and returns the output path:
 
 ```
 scripts/cyberpunk-butterfly00/
 └── butterfly00.py   # butterfly00() clears the scene and builds it
 ```
 
-The last part of the folder name is the module and function name, so it
-must be a valid Python name. A project may import the modules of other
-projects: `scripts/common.py` puts every project folder on `sys.path`.
+A project's script needs nothing but Blender, so it also opens on its own:
+`blender -P scripts/cyberpunk-butterfly00/butterfly00.py` builds the scene
+to look at in Blender.
 
 A project may also define `gltf_ready(scene)`, which the glTF exports call
-before they bake, to swap what glTF can't show for what it can:
-`butterfly00` swaps its grid, a shader 1,800 m wide, for real lines around
-the flight, brings the sun closer at the same size and stores the view of
-the 3D gallery in `scene["gallery_view"]`.
-
-`./project.sh new example-shape00` starts a project: it makes
-`scripts/example-shape00/` with a minimal `shape00.py`, copied from
-`scripts/template.py`, that builds right away
-(a lit, swaying monkey head with a camera), to be changed into the real thing.
+before they bake, to swap what glTF can't show for what it can: the
+cyberpunk-butterfly projects swap their grid, a shader 1,800 m wide, for real
+lines around the flight, bring the sun closer at the same size and store the
+view of the 3D gallery in `scene["gallery_view"]`.
 
 `cyberpunk-butterfly00` is a ten second, 30 fps flight of a neon butterfly
 over a synthwave grid towards a striped sun. It is the 3D version of the
@@ -219,8 +214,8 @@ with FFmpeg to keep the file small.
 
 `cyberpunk-butterfly01` to `cyberpunk-butterfly09` fly the same flight in
 the same colors, each showing off one thing Blender can do. Every script
-imports the scene, the butterfly and the flight from `butterfly00.py` and
-holds only its effect section. Their GIFs were made like the
+holds its own copy of the scene, the butterfly and the flight of
+`butterfly00.py`, followed by its effect section. Their GIFs were made like the
 one above.
 
 | | | |
@@ -262,133 +257,31 @@ keyword.** Blender is too old, such as 4.3.2 in Debian 13. Check it with
 seconds on four CPU cores, and `cyberpunk-butterfly00` has 300. Render on a
 machine with a GPU, or check the scene with `png` first.
 
-## Tests
-
-```sh
-for test in $(find tests/sh -name 'test_*.sh'); do bash "$test"; done   # project.sh
-python3 -m unittest discover tests/py   # the scripts and the scenes
-.github/test_per_fix.sh                 # every fix since 4 December 2026 has a test
-```
-
-The tests are split by language: `tests/sh/` tests `project.sh` with bash,
-`tests/py/` tests the Python scripts and the scenes they build. None of them
-writes outputs into the repository.
-
-The tests of `project.sh` run it in a temporary sandbox, with a few fake
-projects and stand-ins for `blender` and `ffmpeg` (see `tests/sh/lib.sh`),
-so they render nothing and never touch `build/` or `blend/`:
-
-- `tests/sh/test_project.sh` checks that `project.sh` rejects bad arguments
-  with its usage and exit code 1.
-- `tests/sh/test_new.sh` checks that `project.sh new` makes a valid project and
-  rejects names that can't be one.
-- `tests/sh/test_formats.sh` checks that the formats of `project.sh`, the
-  exporters in `scripts/` and this README agree: every format has an
-  exporter that writes its own file, every exporter is listed, the Formats
-  table names every format, and the count of outputs is right.
-- `tests/sh/test_outputs.sh` checks the names of the outputs, as described
-  under Usage, through the `clean` commands, with the files some exporters
-  write next to them (`.bin` for `gltf`, `.mtl` for `obj`) and the previews.
-- `tests/sh/test_run.sh` checks that `project.sh` runs Blender in the
-  background with `--python-exit-code 1`, the right exporter and the project
-  after `--`, for one project and for `all`; that it skips existing outputs,
-  makes previews again and skips the formats without one, reports a failed export with exit code 1 and stops when `blender` or
-  `ffmpeg` is missing.
-- `tests/sh/github/test_per_fix/` checks `.github/test_per_fix.sh`, which CI
-  runs: every `fix:` commit since 4 December 2026 changes a file under
-  `tests/`, the test that failed before the fix. One test a file, in a
-  throwaway git repository (`tests/sh/helpers/history.sh`).
-
-The Python tests run on plain Python, one test a file in `tests/py/tests/`;
-run one with e.g. `python3 -m unittest discover tests/py -p test_nothing_flips.py`.
-The tests of `scripts/common.py` need nothing else; the others build every
-project in Blender in the background, from its factory startup file, and are
-skipped when `blender` is not on the `PATH`. A probe builds the scene,
-measures it inside Blender and the tests check the measurements outside it
-(see `tests/py/blender.py`). The tests that check the same measurements share
-one probe of each project per run (`tests/py/probe_*.py`), so together they
-take seconds per project, and a project that fails to build fails on its own:
-
-- `scripts/common.py`: `load_project()` stops with a message when the project
-  is missing or unknown (`test_exits_with_a_message_on_a_bad_project.py`), and
-  sets up a preview only when asked (`test_preview_*.py`,
-  `test_without_preview_*.py`).
-- The scene (`probe_scene.py`): a camera and the EEVEE renderer, 1920×1080 at
-  a common frame rate, valid meshes without NaN coordinates, a material on
-  every mesh, shaders and a world connected to their outputs (an unconnected
-  output renders black), no missing image files (they render magenta), no
-  objects outside the scene (they are neither rendered nor exported), and the
-  same scene on every build.
-- The animation (`probe_animation.py`), through every frame: keyframes stay in
-  the frame range, nothing jumps (a step much longer than the usual ones),
-  the camera never turns more than 15° from one frame to the next, and the
-  subject (what is animated, apart from the camera and lights) stays in
-  front of the camera, with its centre inside the picture and big enough to
-  see.
-- The renders (`probe_render.py`) of five frames across the animation at
-  160×90: neither black nor washed out, few blown-out pixels, enough
-  contrast, frames that differ from each other, and a subject that shows:
-  hiding it must change the picture.
-- What `project.sh new` builds on (`tests/py/tests/new/`): the names
-  `scripts/name_taken.py` refuses (a keyword, a module of Python or of
-  `scripts/`) and lets pass (a free name, a folder without `__init__.py`),
-  run in the test's own process (`name_taken.py`) so coverage counts them,
-  and `test_the_template_builds_an_animated_scene`, which builds
-  `scripts/template.py` in Blender and checks its settings and its sway.
-- `scripts/gltf_ready.py` (`tests/py/tests/gltf/`): after it, the scene of
-  `cyberpunk-butterfly00` has no curve, text or modifier left, and every
-  mesh shows its baked colours unlit.
-
-`.github/coverage.sh` runs the Python tests under
-[coverage.py](https://coverage.readthedocs.io/) (`python3-coverage`), in
-Blender's Python too: `tests/py/blender.py` starts it in every Blender it
-runs, and Blender imports it from the folder of the `python3` that runs the
-tests. CI writes the coverage of `scripts/` into the job summary of
-`test-python`. The exporters and `saveblend.py` are left out (see
-`.coveragerc`): `exports.sh` runs every one of them.
+## Lint
 
 Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh tests/sh/fake/* tests/draft/blender .github/*.sh .github/actions/*/*.sh
-find tests/sh -name '*.sh' -print0 | xargs -0 shellcheck -x
+shellcheck project.sh .github/*.sh .github/actions/*/*.sh
 ruff check .
 ```
 
-`bash tests/sh/exports.sh [project...]` builds every format with the real
-Blender in draft (10% resolution, two frames, see `tests/draft/blender`) in a
-temporary copy of the scripts, and checks each file by what is inside it:
-images and videos decode at the expected size, 3D files have their format's
-signature and contents. It takes minutes, so it is not one of the
-`test_*.sh` tests.
-
-GitHub Actions runs the linters and the tests on every push and pull
-request, see [.github/workflows/ci.yml](.github/workflows/ci.yml). The jobs
-that need Blender check that it is a 5.2 release (see
-`.github/check_blender.sh`) and render without a GPU. They install Blender
-5.2 from blender.org, checked against its SHA-256 and cached between runs,
-with [.github/actions/setup-blender](.github/actions/setup-blender/action.yml).
-`test-exports` runs `exports.sh`, and `test-readme`
-runs the commands of this README with `tests/py/readme_commands.py`, also in
-draft: every `sh` block must succeed, except one after
-`<!-- readme: skip -->`, and the quick start clones the commit under test
-instead of GitHub. The exports can be checked in the Debian image locally:
-`docker run --rm --user root -v "$PWD:/repo:ro" -w /repo aljazmc/blender-debian bash tests/sh/exports.sh`.
-Dependabot proposes updates of the actions every month.
+GitHub Actions runs the linters on every push and pull request, see
+[.github/workflows/ci.yml](.github/workflows/ci.yml). Dependabot proposes
+updates of the actions every month.
 
 ### CI on localhost
 
 [act](https://github.com/nektos/act) runs the same jobs on localhost, e.g. as the
 `gh act` extension of the GitHub CLI:
 
-<!-- readme: skip -->
 ```sh
 gh act                    # every job
-gh act -j test-python     # one job
+gh act -j lint-ruff        # one job
 ```
 
-The jobs that need Blender run in `aljazmc/blender-debian`, with the Blender
+The jobs that need Blender (release and pages) run in `aljazmc/blender-debian`, with the Blender
 5.2.3 of Debian forky, the others in `aljazmc/actions-debian`, both pinned
 by tag and digest in `.actrc`: raise them there by hand, to the tags and
 digests on Docker Hub. On GitHub every job runs on `ubuntu-26.04`, and the
@@ -404,8 +297,7 @@ the commit with the next version its
 GIF and a zip of the still and the 3D files built from that commit. Its notes
 list the commits since the version before by kind (breaking changes,
 features, fixes and other changes) and say how to open the GLB (see
-`.github/release_notes.sh`, and `tests/sh/test_release_notes.sh` for what it
-writes):
+`.github/release_notes.sh`):
 
 | Commits since the last version | Next version |
 | --- | --- |

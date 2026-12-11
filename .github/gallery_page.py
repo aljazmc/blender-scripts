@@ -51,7 +51,7 @@ PROJECT = """<h2>{name}</h2>
 
 def view(model):
     """The model-viewer attributes of the view the scene asks for, in the
-    extras of its glTF scene (see scripts/gltf_ready.py), if any."""
+    extras of its glTF scene (see scripts/exportglb.py), if any."""
     data = model.read_bytes()
     length = struct.unpack_from("<I", data, 12)[0]  # the JSON chunk comes first
     gltf = json.loads(data[20:20 + length])

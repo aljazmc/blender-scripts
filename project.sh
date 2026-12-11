@@ -9,7 +9,8 @@ FORMATS=(
 # only and MPEG-1 no frame rate that low
 NO_PREVIEW=(blend dv fbx glb gltf mpg obj ply stl)
 
-# PREVIEW=1: half resolution and every fourth frame (see scripts/common.py)
+# PREVIEW=1: half resolution and every fourth frame (see load_project() in
+# each project's script)
 case "$PREVIEW" in
     "" | 0) PREVIEW="" ;;
     *) PREVIEW=1 ;;
@@ -128,67 +129,10 @@ clean() {
 
 }
 
-taken() {
-
-    # needs python3; without it every name passes
-    command -v python3 > /dev/null || return 1
-    python3 -I scripts/name_taken.py "$1"
-
-}
-
-new() {
-
-    # the part of the folder name after its last hyphen is the module and the
-    # function, so it must be a Python name that no other module has
-    local LC_ALL=C dir="scripts/$1" folder=$1 name
-    name=${folder##*-}
-
-    if ! [[ "$folder" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ && "$name" =~ ^[A-Za-z][A-Za-z0-9_]*$ ]]; then
-        echo "Bad project name: $1 (use letters, digits, _ and -, and a Python name after the last -)" >&2
-        exit 1
-    fi
-
-    case "$1" in
-        all|clean|new)
-            echo "Bad project name: $1 is a command" >&2
-            exit 1
-            ;;
-    esac
-
-    # the names the template uses itself
-    case "$name" in
-        add_*|animate|bpy|clear_scene|setup_scene|FPS|FRAMES)
-            echo "Bad project name: the template uses $name" >&2
-            exit 1
-            ;;
-    esac
-
-    if taken "$name"; then
-        echo "Bad project name: $name is a Python keyword or another module" >&2
-        exit 1
-    fi
-
-    if [ -e "$dir" ]; then
-        echo "$dir already exists" >&2
-        exit 1
-    fi
-
-    mkdir "$dir" || exit 1
-
-    # the template is a module, scripts/template.py, whose function takes the
-    # project's name
-    sed "s/^def template():\$/def $name():/" scripts/template.py > "$dir/$name.py" || exit 1
-
-    echo "Created $dir/$name.py"
-    echo "Build it with: $0 $1 png"
-
-}
-
 usage() {
 
     local IFS="|"
     echo "You should use: $0 clean" >&2
-    echo "            or: $0 new <project>" >&2
     echo "            or: $0 {all|<project>} {all|blend|${FORMATS[*]}}" >&2
     echo "            or: $0 {all|<project>} clean" >&2
     echo "            or: $0 {all|<project>} {blend|${FORMATS[*]}} clean" >&2
@@ -210,7 +154,6 @@ valid_format() {
 }
 
 [ "$1" = "clean" ] && [ $# -eq 1 ] && { clean; exit; }
-[ "$1" = "new" ] && [ $# -eq 2 ] && { new "$2"; exit; }
 
 if [ $# -eq 2 ] && [ "$2" = "clean" ]; then
     format="all"

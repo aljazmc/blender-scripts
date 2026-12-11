@@ -1,13 +1,24 @@
 import os
+import runpy
 import sys
 
 import addon_utils
 import bpy
 from bpy_extras import io_utils
 
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from common import load_project
+def project_script():
+    """The script of the project passed after "--", which builds its scene:
+    scripts/<theme>-<name>/<name>.py."""
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if not args:
+        sys.exit("usage: blender -b -P <script> -- <project>")
+    project = args[0]
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), project,
+                          project.rsplit("-", 1)[-1] + ".py")
+    if not os.path.isfile(script):
+        sys.exit(f"project not found: {os.path.dirname(script)}")
+    return script
 
 
 def restore_settings():
@@ -37,7 +48,7 @@ def restore_settings():
 if "bake_anim" not in bpy.ops.export_scene.fbx.get_rna_type().properties:
     restore_settings()
 
-output = load_project("build")
+output = runpy.run_path(project_script())["load_project"]("build")
 
 bpy.ops.export_scene.fbx(
     filepath=output + ".fbx",

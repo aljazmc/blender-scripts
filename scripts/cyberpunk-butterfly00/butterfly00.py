@@ -1,8 +1,14 @@
 import math
+import os
 
 import bmesh
 import bpy
 from mathutils import Vector
+
+# PREVIEW=1 in the environment: half resolution and every fourth frame
+PREVIEW = os.environ.get("PREVIEW", "") not in ("", "0")
+PREVIEW_PERCENTAGE = 50
+PREVIEW_STEP = 4
 
 # 2D reference: inkscape-scripts/scripts/cyberpunk-butterfly00/butterfly00.py
 # Its pixel coordinates are kept and mapped onto the 3D butterfly, which lies
@@ -500,7 +506,7 @@ def grid_lines(half_size, cell, width):
 
 
 def gltf_ready(scene):
-    """For the glTF exports (see scripts/gltf_ready.py): the grid of the
+    """For the glTF exports (see exportglb.py and exportgltf.py): the grid of the
     ground is a shader that glTF can't carry, over a floor 1,800 m wide that
     a viewer would frame whole. Swap it for real lines around the flight on
     a floor of the same size, bring the sun as close at the same apparent
@@ -631,3 +637,40 @@ def butterfly00():
     camera = add_camera()
     animate(butterfly, wings, camera)
     scene.frame_set(1)
+
+
+# --- output ----------------------------------------------------------------
+
+def set_preview(scene):
+    """Render at half resolution and every fourth frame. The frame rate drops
+    with the frames, so a video lasts as long as the whole one."""
+    scene.render.resolution_percentage = PREVIEW_PERCENTAGE
+    scene.frame_step = PREVIEW_STEP
+    scene.render.fps_base *= PREVIEW_STEP
+
+
+def load_project(target):
+    """Build the scene and return the output path (without extension) of this
+    project inside the root-level target directory, named after the project
+    folder: what the exporters and saveblend.py write to.
+
+    With PREVIEW=1 in the environment the scene is set up for a preview (see
+    set_preview()), and the output path is in the preview folder of target.
+    """
+    butterfly00()
+    project_dir = os.path.dirname(os.path.abspath(__file__))
+    root_dir = os.path.dirname(os.path.dirname(project_dir))
+
+    if PREVIEW:
+        set_preview(bpy.context.scene)
+        target = os.path.join(target, "preview")
+
+    target_dir = os.path.join(root_dir, target)
+    os.makedirs(target_dir, exist_ok=True)
+
+    return os.path.join(target_dir, os.path.basename(project_dir))
+
+
+# blender -P scripts/<project>/<name>.py builds the scene to look at in Blender
+if __name__ == "__main__":
+    butterfly00()

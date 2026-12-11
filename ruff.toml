@@ -8,8 +8,3 @@ ignore = [
     "RUF059",  # unpacking names every part, even the ones not used
 ]
 
-[lint.isort]
-# modules that projects import from their own folder, scripts/ or another
-# project's folder
-known-first-party = ["butterfly00", "common"]
-

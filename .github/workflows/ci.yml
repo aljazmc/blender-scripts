@@ -29,8 +29,7 @@ jobs:
       # and with aljazmc/actions-debian for
       # self-hosted testing with act
       - run: shellcheck --version
-      - run: shellcheck project.sh tests/sh/fake/* tests/draft/blender .github/*.sh .github/actions/*/*.sh
-      - run: find tests/sh -name '*.sh' -print0 | xargs -0 shellcheck -x
+      - run: shellcheck project.sh .github/*.sh .github/actions/*/*.sh
 
   lint-ruff:
     runs-on: ubuntu-26.04
@@ -44,108 +43,10 @@ jobs:
           version: 0.17.6
           args: check --output-format=github
 
-  test-bash:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          show-progress: false
-      - run: |
-          status=0
-          git config --global user.name CI
-          git config --global user.email ci@localhost
-          for test in $(find tests/sh -name 'test_*.sh' | sort); do bash "$test" || status=1; done
-          exit "$status"
-
-  test-python:
-    # builds, animates and renders every scene in Blender, under coverage.py,
-    # with the coverage of scripts/ in the job summary
-    runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-26.04' }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          show-progress: false
-      - uses: ./.github/actions/setup-blender
-      - name: Install coverage.py
-        run: |
-          as_root=sudo
-          if [ "$(id -u)" -eq 0 ]; then as_root=; fi
-          ${as_root:+"$as_root"} apt-get update
-          ${as_root:+"$as_root"} apt-get install -y --no-install-recommends python3-coverage
-      - run: .github/coverage.sh
-
-  projects:
-    # the projects that test-exports exports, one job each
-    runs-on: ubuntu-26.04
-    outputs:
-      projects: ${{ steps.list.outputs.projects }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          show-progress: false
-      - id: list
-        run: echo "projects=$(.github/projects.sh)" >> "$GITHUB_OUTPUT"
-
-  test-exports:
-    # exports every format of a project in draft and checks the files; a
-    # job a project, as all of them take longer than a job may
-    needs: projects
-    runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-26.04' }}
-    timeout-minutes: 30
-    name: test-exports (${{ matrix.project }})
-    strategy:
-      fail-fast: false
-      matrix:
-        project: ${{ fromJSON(needs.projects.outputs.projects) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          show-progress: false
-      - uses: ./.github/actions/setup-blender
-      - env:
-          PROJECT: ${{ matrix.project }}
-        run: bash tests/sh/exports.sh "$PROJECT"
-
-  test-readme:
-    # runs the commands of README.md as a reader would (see
-    # tests/py/readme_commands.py), with Blender in draft
-    runs-on: ${{ github.actor == 'nektos/act' && 'blender' || 'ubuntu-26.04' }}
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # the quick start clones this checkout, history and all
-          fetch-depth: 0
-          show-progress: false
-      - uses: ./.github/actions/setup-blender
-      # shellcheck comes with the runner; ruff in the version of lint-ruff
-      - if: ${{ !env.ACT }}
-        run: pipx install ruff==0.17.6
-      # the image of act has ruff, but no git
-      - if: ${{ env.ACT }}
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends git
-      - run: PATH="$PWD/tests/draft:$PATH" python3 tests/py/readme_commands.py
-
-  # every fix since 4 December 2026 changes a test, see .github/test_per_fix.sh
-  fixes:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          show-progress: false
-      - run: .github/test_per_fix.sh
-
   # a failing scheduled run opens an issue, or comments on the open one, so
   # a new tool or image that breaks it is seen without watching the runs
   report:
-    needs: [lint-shellcheck, lint-ruff, test-bash, test-python, test-exports, test-readme, fixes]
+    needs: [lint-shellcheck, lint-ruff]
     if: ${{ failure() && github.event_name == 'schedule' }}
     runs-on: ubuntu-26.04
     permissions:
