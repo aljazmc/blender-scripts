@@ -1,6 +1,5 @@
 # blender-scripts
 
-[![CI](https://github.com/aljazmc/blender-scripts/actions/workflows/ci.yml/badge.svg)](https://github.com/aljazmc/blender-scripts/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Blender](https://img.shields.io/badge/Blender-bpy-e87d0d?logo=blender&logoColor=white)](https://www.blender.org/)
 [![Python](https://img.shields.io/badge/Python-Blender's%20own-3776ab?logo=python&logoColor=white)](https://docs.blender.org/api/current/)
@@ -74,13 +73,12 @@ bloom, fog and other effects of light show only in Blender's own renders.
 
 | Requirement | Notes |
 | --- | --- |
-| Blender | any 5.2 release, as `blender` on the `PATH`; the scenes use the EEVEE renderer. CI uses 5.2.5 (blender.org) on GitHub and 5.2.3 (Debian forky) locally with act |
+| Blender | any 5.2 release, as `blender` on the `PATH`; the scenes use the EEVEE renderer |
 | NumPy | for `fbx`, `glb` and `gltf`; Blender from blender.org includes it, distribution packages may not |
 | FFmpeg | `ffmpeg` on the `PATH`; makes the `gif`, `webp` and `avif`, but `project.sh` checks for it on every run |
 
 On Ubuntu 26.04, whose own `blender` package is 5.0, take Blender from
-[blender.org](https://www.blender.org/download/), as CI does (see
-[.github/actions/setup-blender](.github/actions/setup-blender/install.sh)):
+[blender.org](https://www.blender.org/download/):
 
 ```sh
 sudo apt install ffmpeg libegl1 libgl1 libgl1-mesa-dri libxi6 libxkbcommon0 libxrender1 libxxf86vm1
@@ -263,53 +261,9 @@ Lint the code with [ShellCheck](https://www.shellcheck.net/) and
 [Ruff](https://docs.astral.sh/ruff/):
 
 ```sh
-shellcheck project.sh .github/*.sh .github/actions/*/*.sh
+shellcheck project.sh
 ruff check .
 ```
-
-GitHub Actions runs the linters on every push and pull request, see
-[.github/workflows/ci.yml](.github/workflows/ci.yml). Dependabot proposes
-updates of the actions every month.
-
-### CI on localhost
-
-[act](https://github.com/nektos/act) runs the same jobs on localhost, e.g. as the
-`gh act` extension of the GitHub CLI:
-
-```sh
-gh act                    # every job
-gh act -j lint-ruff        # one job
-```
-
-The jobs that need Blender (release and pages) run in `aljazmc/blender-debian`, with the Blender
-5.2.3 of Debian forky, the others in `aljazmc/actions-debian`, both pinned
-by tag and digest in `.actrc`: raise them there by hand, to the tags and
-digests on Docker Hub. On GitHub every job runs on `ubuntu-26.04`, and the
-actions are pinned by commit.
-
-## Releases
-
-When CI passes on a push to `main`, [tag.yml](.github/workflows/tag.yml) tags
-the commit with the next version its
-[Conventional Commits](https://www.conventionalcommits.org/) ask for (see
-`.github/next_version.sh`), and
-[release.yml](.github/workflows/release.yml) publishes a release with the
-GIF and a zip of the still and the 3D files built from that commit. Its notes
-list the commits since the version before by kind (breaking changes,
-features, fixes and other changes) and say how to open the GLB (see
-`.github/release_notes.sh`):
-
-| Commits since the last version | Next version |
-| --- | --- |
-| `feat:` | minor |
-| `fix:`, `perf:` | patch |
-| `feat!:`, `BREAKING CHANGE:` | major, or minor before `v1.0.0` |
-| only `chore:`, `docs:`, `ci:`, `refactor:`, `test:`... | no release |
-
-The first version is `v0.1.0`. [pages.yml](.github/workflows/pages.yml)
-publishes the [3D gallery](https://aljazmc.github.io/blender-scripts/), a
-page that shows the GLB of every project in 3D, on every push to `main`
-(Pages is set to Settings > Pages > Source: GitHub Actions).
 
 ## License
 
