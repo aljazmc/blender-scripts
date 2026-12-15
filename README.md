@@ -57,7 +57,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
 
 ## Usage
 
-Run `./project.sh` from the root of the repository.
+`project.sh` runs from any directory, and always writes into the repository.
 
 | Command | What it does |
 | --- | --- |
