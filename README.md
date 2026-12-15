@@ -1,9 +1,20 @@
 # blender-scripts
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Blender 5.2](https://img.shields.io/badge/Blender-5.2-e87d0d?logo=blender&logoColor=white)](https://www.blender.org/)
-[![Outputs](https://img.shields.io/badge/outputs-32-0a7bbb)](#formats)
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](CONTRIBUTING.md#commits)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Blender: 5.2](https://img.shields.io/badge/Blender-5.2-e87d0d?logo=blender&logoColor=white)](#requirements)
+[![Python: bpy, headless (blender -b)](https://img.shields.io/badge/Python-bpy%2C%20headless%20%28blender%20--b%29-3776ab?logo=python&logoColor=white)](#how-it-works)
+[![FFmpeg: required](https://img.shields.io/badge/FFmpeg-required-007808?logo=ffmpeg&logoColor=white)](#requirements)
+[![renderer: EEVEE · Cycles, CPU or GPU](https://img.shields.io/badge/renderer-EEVEE%20%C2%B7%20Cycles%2C%20CPU%20or%20GPU-e87d0d)](#how-it-works)
+[![video: 1920×1080 · 30 fps](https://img.shields.io/badge/video-1920%C3%971080%20%C2%B7%2030%20fps-0a7bbb)](#formats)
+[![3D: GLB · glTF · FBX · OBJ · STL · PLY](https://img.shields.io/badge/3D-GLB%20%C2%B7%20glTF%20%C2%B7%20FBX%20%C2%B7%20OBJ%20%C2%B7%20STL%20%C2%B7%20PLY-0a7bbb)](#formats)
+[![media: MP4 · WebM · GIF · PNG · EXR · AVIF](https://img.shields.io/badge/media-MP4%20%C2%B7%20WebM%20%C2%B7%20GIF%20%C2%B7%20PNG%20%C2%B7%20EXR%20%C2%B7%20AVIF-0a7bbb)](#formats)
+[![preview: PREVIEW=1: half size, every 4th frame](https://img.shields.io/badge/preview-PREVIEW%3D1%3A%20half%20size%2C%20every%204th%20frame-6b4fbb)](#usage)
+[![Docker: aljazmc/blender-debian](https://img.shields.io/badge/Docker-aljazmc%2Fblender--debian-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/r/aljazmc/blender-debian)
+[![3D gallery: GitHub Pages](https://img.shields.io/badge/3D%20gallery-GitHub%20Pages-222222?logo=github&logoColor=white)](https://aljazmc.github.io/blender-scripts/)
+[![Latest release](https://img.shields.io/github/v/release/aljazmc/blender-scripts?logo=github&logoColor=white)](https://github.com/aljazmc/blender-scripts/releases/latest)
+[![lint: Ruff · ShellCheck](https://img.shields.io/badge/lint-Ruff%20%C2%B7%20ShellCheck-4b5563)](CONTRIBUTING.md)
+[![Conventional Commits: 1.0.0](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](CONTRIBUTING.md#commits)
+[![Last commit](https://img.shields.io/github/last-commit/aljazmc/blender-scripts?logo=github&logoColor=white)](https://github.com/aljazmc/blender-scripts/commits/main)
 
 **Animated 3D scenes, written as code.** Python builds every mesh, shader,
 light and keyframe in Blender, and one command renders the scene to an image,
