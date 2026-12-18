@@ -17,14 +17,14 @@
 [![Last commit](https://img.shields.io/github/last-commit/aljazmc/blender-scripts?logo=github&logoColor=white)](https://github.com/aljazmc/blender-scripts/commits/main)
 
 **Animated 3D scenes, written as code.** Python builds every mesh, shader,
-light and keyframe in Blender, and one command renders the scene to an image,
-a video or a 3D file.
+light and keyframe in Blender, and a single command renders the scene to an
+image, a video or a 3D file.
 
 ![A neon butterfly flying over a synthwave grid](gallery/cyberpunk-butterfly00.gif)
 
-Orbit every scene in the browser in the
+Every scene can be viewed interactively in the browser in the
 [3D gallery](https://aljazmc.github.io/blender-scripts/), or download the
-renders from the [latest release](https://github.com/aljazmc/blender-scripts/releases/latest).
+renders can be downloaded from the [latest release](https://github.com/aljazmc/blender-scripts/releases/latest).
 
 ## Quick start
 
@@ -34,50 +34,51 @@ cd blender-scripts
 ./project.sh cyberpunk-butterfly00 glb
 ```
 
-The scene is now in `build/cyberpunk-butterfly00.glb`; open it in any
-[glTF viewer](https://gltf-viewer.donmccurdy.com/). 3D files take seconds.
-Videos are another matter: without a GPU, one can take hours.
+The scene is written to `build/cyberpunk-butterfly00.glb`; open it in any
+[glTF viewer](https://gltf-viewer.donmccurdy.com/). 3D files take seconds to
+build, whereas a video can take hours without a GPU.
 
 ## Requirements
 
-| You need | Notes |
+| Requirement | Notes |
 | --- | --- |
-| Blender 5.2 | `blender` on the `PATH`. Take it from [blender.org](https://www.blender.org/download/) if your distribution's is older. |
-| FFmpeg | `ffmpeg` on the `PATH`, checked on every run. |
-| NumPy | For `fbx`, `glb` and `gltf`. Blender from blender.org includes it. |
+| Blender 5.2 | `blender` on the `PATH`. Download it from [blender.org](https://www.blender.org/download/) if your distribution ships an older version. |
+| FFmpeg | `ffmpeg` on the `PATH`; its presence is checked on every run. |
+| NumPy | Required for `fbx`, `glb` and `gltf`. Blender from blender.org includes it. |
 
-**Or only Docker.** The image
-[aljazmc/blender-debian](https://hub.docker.com/r/aljazmc/blender-debian) has
-all three, and renders without a GPU:
+**Alternatively, Docker alone.** The image
+[aljazmc/blender-debian](https://hub.docker.com/r/aljazmc/blender-debian)
+contains all three and renders without a GPU:
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
-    aljazmc/blender-debian ./project.sh cyberpunk-butterfly00 glb
+    aljazmc/blender-debian:5.2.3 ./project.sh cyberpunk-butterfly00 glb
 ```
 
 ## Usage
 
-`project.sh` runs from any directory, and always writes into the repository.
+`project.sh` can be run from any directory and always writes into the repository.
 
-| Command | What it does |
+| Command | Description |
 | --- | --- |
-| `./project.sh <project> <format>` | builds one format |
-| `./project.sh <project> all` | builds every format |
-| `./project.sh all <format>` | builds every project |
-| `./project.sh <project> [<format>] clean` | removes the outputs of a project, or one of them |
-| `./project.sh clean [-n]` | removes `build/`, `blend/`, the caches and Python's bytecode; `-n` lists them only |
+| `./project.sh <project> <format>` | Builds one format of a project. |
+| `./project.sh <project> all` | Builds every format of a project. |
+| `./project.sh all <format>` | Builds one format of every project. |
+| `./project.sh <project> [<format>] clean` | Removes all outputs of a project, or only the given format. |
+| `./project.sh clean [-n]` | Removes `build/`, `blend/`, the caches and Python's bytecode; `-n` only lists them. |
 
-`clean` without a project removes only what git ignores and does not track, so
-never a committed file or a secret, works from whichever directory it is run,
-and prints nothing unless something fails. Your scripts in `scripts/` that git
-ignores stay.
+Without a project, `clean` removes only files that git ignores and does not
+track, so it never touches a committed file or a secret. It works from any
+directory and prints nothing unless something fails. Your own scripts in
+`scripts/` that git ignores are kept.
 
 > [!IMPORTANT]
-> Existing outputs are skipped. After you change a script, clean its output
-> before you build it again.
+> Existing outputs are skipped. After changing a script, clean its output before
+> building it again.
 
-**Previews.** `PREVIEW=1` renders at half resolution and every fourth frame
-into `build/preview/`, always anew, so you can check a scene while you write it:
+**Previews.** `PREVIEW=1` renders at half resolution and only every fourth
+frame into `build/preview/`, always overwriting earlier previews, so a scene can
+be checked while it is being written:
 
 ```sh
 PREVIEW=1 ./project.sh cyberpunk-butterfly00 mp4
@@ -85,22 +86,23 @@ PREVIEW=1 ./project.sh cyberpunk-butterfly00 mp4
 
 ### Formats
 
-| Kind | Formats | What you get |
+| Kind | Formats | Output |
 | --- | --- | --- |
-| Still images | `png` `png100` `jpg` `webp` `avif` `bmp` `tif` `tga` `jp2` `exr` `hdr` `dpx` `cin` `rgb` | one 1920×1080 frame: the middle one for `png`, frame 100 for the others |
+| Still images | `png` `png100` `jpg` `webp` `avif` `bmp` `tif` `tga` `jp2` `exr` `hdr` `dpx` `cin` `rgb` | one 1920×1080 frame: the middle frame for `png`, frame 100 for the others |
 | Videos | `mp4` `mkv` `webm` `mov` `avi` `ogv` `flv` `mpg` `vob` `dv` `gif` | the whole animation at 1920×1080; `dv` at 720×576, `gif` at 640×360 |
 | Animated 3D | `glb` `gltf` `fbx` | the scene with its animation |
-| Geometry | `obj` `ply` `stl` | the meshes of the first frame |
-| Blender | `blend` | the scene, to keep editing, in `blend/` |
+| Geometry | `obj` `ply` `stl` | the meshes at the first frame |
+| Blender | `blend` | the scene, saved in `blend/` for further editing |
 
-glTF has no shader nodes, so `glb` and `gltf` bake the colours into the meshes
-and leave out fog, bloom and other effects of light. `dv`, `mpg`, `blend` and
-the 3D formats have no preview.
+glTF does not support shader nodes, so `glb` and `gltf` bake the colours into
+the meshes and omit fog, bloom and other lighting effects. `dv`, `mpg`, `blend`
+and the 3D formats have no preview mode.
 
 ## Gallery
 
-Ten projects fly the same ten second flight. `cyberpunk-butterfly00`, at the
-top, is the original; each of the others shows off one thing Blender can do.
+All ten projects animate the same ten-second flight. `cyberpunk-butterfly00`,
+shown at the top, is the original; each of the others showcases one Blender
+feature.
 
 | | | |
 |:-:|:-:|:-:|
@@ -108,7 +110,7 @@ top, is the original; each of the others shows off one thing Blender can do.
 | ![Contrails, a curtain of light and sparks](gallery/cyberpunk-butterfly04.gif)<br>**04 Light trails**<br>Geometry Nodes particles,<br>motion blur | ![Glass wings and a chrome body over a wet grid](gallery/cyberpunk-butterfly05.gif)<br>**05 Glass and chrome**<br>EEVEE ray tracing,<br>thin film iridescence | ![Headlight beams sweeping through neon fog](gallery/cyberpunk-butterfly06.gif)<br>**06 Neon fog**<br>Volumetrics, scattering<br>lights, volumetric shadows |
 | ![The wings dissolve into voxels and rebuild](gallery/cyberpunk-butterfly07.gif)<br>**07 Voxels**<br>Instancing on a voxel grid<br>with UVs passed on | ![The scene drawn like a comic book](gallery/cyberpunk-butterfly08.gif)<br>**08 Comic book**<br>Shader to RGB, halftone,<br>Freestyle ink | ![The flight played back from a worn VHS tape](gallery/cyberpunk-butterfly09.gif)<br>**09 VHS tape**<br>Compositor: Streaks glare,<br>Lens Distortion, glitches |
 
-The same butterfly, with the same coordinates, is also a vector drawing in
+The same butterfly, with identical coordinates, also exists as a vector drawing in
 [inkscape-scripts](https://github.com/aljazmc/inkscape-scripts) and a raster
 painting in [gimp-scripts](https://github.com/aljazmc/gimp-scripts).
 
@@ -119,27 +121,27 @@ project.sh ──> scripts/export<format>.py ──> scripts/<project>/<name>.py
                renders or exports            load_project() builds the scene
 ```
 
-`project.sh` runs Blender in the background with the exporter of the format.
-The exporter runs the project's script, which builds the scene in an empty
-file, and then renders or exports it. Every script stands on its own and
-imports nothing from another one.
+`project.sh` runs Blender in background mode with the exporter for the
+requested format. The exporter runs the project's script, which builds the scene
+in an empty file, and then renders or exports it. Every script is self-contained
+and imports nothing from another script.
 
-To write a scene of your own, see
+To create a scene of your own, see
 [Adding a project](CONTRIBUTING.md#adding-a-project).
 
 ## Troubleshooting
 
-| What you see | What to do |
+| Symptom | Solution |
 | --- | --- |
-| `Skipping build/… (already exists)` | Clean the output first: `./project.sh <project> <format> clean`. |
-| `Couldn't open libEGL.so.1`, then `Aborted` | EEVEE needs OpenGL, even without a screen. On Debian and Ubuntu, install `libegl1` and `libgl1-mesa-dri`. |
+| `Skipping build/… (already exists)` | Clean the output first with `./project.sh <project> <format> clean`. |
+| `Couldn't open libEGL.so.1`, then `Aborted` | EEVEE requires OpenGL, even without a display. On Debian and Ubuntu, install `libegl1` and `libgl1-mesa-dri`. |
 | `No module named 'numpy'` | Install `python3-numpy`, or use Blender from blender.org. |
-| `enum "BLENDER_EEVEE" not found`, or another `TypeError` | Blender is too old. Check `blender --version`, and install 5.2 or use Docker. |
-| A video takes hours | Without a GPU, a frame takes about 40 seconds and a flight has 300. Try `PREVIEW=1` or `png` first. |
+| `enum "BLENDER_EEVEE" not found`, or another `TypeError` | The installed Blender is too old. Check `blender --version`, then install 5.2 or use Docker. |
+| A video takes hours | Without a GPU, each frame takes about 40 seconds, and a flight has 300 frames. Try `PREVIEW=1` or `png` first. |
 
 ## License
 
-The scripts and the files in `gallery/` are under the [MIT License](LICENSE).
+The scripts and the files in `gallery/` are released under the [MIT License](LICENSE).
 [Blender](https://www.blender.org/about/license/) (GNU GPL) and
 [FFmpeg](https://ffmpeg.org/legal.html) (GNU LGPL or GPL) are not part of this
-repository. What you render with Blender is yours.
+repository. Renders you create with Blender belong to you.
