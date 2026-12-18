@@ -126,15 +126,78 @@ process() {
 
 clean() {
 
-    find . -type d -name __pycache__ -prune -exec rm -rf {} +
-    rm -rf build blend .cache .config .ruff_cache
+    ## Removes what renders and runs leave behind: build/, blend/, the caches
+    ## and settings the tools write, Ruff's cache and Python's bytecode:
+    ## ./project.sh clean [-n], -n listing them only; without -n it prints
+    ## nothing unless something fails. It works in the repository of this
+    ## script whichever directory it runs from, and removes only files git
+    ## ignores and does not track, so never a committed file, a script of
+    ## scripts/ git ignores or the editor's and Claude's files.
+    local dry=""
+    case "${1:-}" in
+        "") ;;
+        -n | --dry-run) dry=1 ;;
+        *)
+            echo "usage: ./project.sh clean [-n]" >&2
+            exit 1
+            ;;
+    esac
+
+    local root
+    root=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+    cd "$root" || exit 1
+    if [[ "$(git rev-parse --show-toplevel 2> /dev/null)" != "$root" ]]; then
+        echo "clean: $root is not the root of a git repository, nothing removed" >&2
+        exit 1
+    fi
+
+    # whole folders, each only if git ignores it and tracks nothing in it
+    local folders=(build blend .cache .config .ruff_cache) folder
+    # Python's bytecode, wherever it was written
+    while IFS= read -r -d '' folder; do
+        folders+=("${folder#./}")
+    done < <(find . \( -name .git -o -name node_modules \) -prune -o -type d -name __pycache__ -print0)
+
+    # generated files anywhere else, by name
+    local files=() file
+    while IFS= read -r -d '' file; do
+        case "${file##*/}" in
+            *.pyc)
+                files+=("$file")
+                ;;
+        esac
+    done < <(git ls-files -z --others --ignored --exclude-standard -- . "${folders[@]/#/:!:}")
+
+    local remove=()
+    for folder in "${folders[@]}"; do
+        [[ -e "$folder" ]] || continue
+        if ! git check-ignore -q "$folder/"; then
+            echo "clean: keeping $folder, git does not ignore it" >&2
+        elif [[ -n "$(git ls-files -- "$folder")" ]]; then
+            echo "clean: keeping $folder, git tracks files in it" >&2
+        else
+            remove+=("$folder")
+        fi
+    done
+    remove+=("${files[@]}")
+
+    if [[ -n "$dry" ]]; then
+        for file in "${remove[@]}"; do
+            echo "would remove $file"
+        done
+        return 0
+    fi
+
+    for file in "${remove[@]}"; do
+        rm -rf -- "$file"
+    done
 
 }
 
 usage() {
 
     local IFS="|"
-    echo "You should use: $0 clean" >&2
+    echo "You should use: $0 clean [-n]" >&2
     echo "            or: $0 {all|<project>} {all|blend|${FORMATS[*]}}" >&2
     echo "            or: $0 {all|<project>} clean" >&2
     echo "            or: $0 {all|<project>} {blend|${FORMATS[*]}} clean" >&2
@@ -155,7 +218,7 @@ valid_format() {
 
 }
 
-[ "$1" = "clean" ] && [ $# -eq 1 ] && { clean; exit; }
+[ "$1" = "clean" ] && [ $# -le 2 ] && { clean "${@:2}"; exit; }
 
 if [ $# -eq 2 ] && [ "$2" = "clean" ]; then
     format="all"

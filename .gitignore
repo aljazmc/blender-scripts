@@ -24,3 +24,8 @@ scripts/viking-era*
 scripts/wild-west-era*
 scripts/world-war-I-era*
 scripts/world-war-II-era*
+
+# caches and settings the tools write, and the cache of Ruff
+.cache/
+.config/
+.ruff_cache/
